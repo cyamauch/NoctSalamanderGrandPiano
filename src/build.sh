@@ -41,8 +41,6 @@ if [ "$3" = "" ]; then
   echo "[USAGE]"
   echo "**** to make ***"
   echo "$0 make SRC_DIR_ORIG DEST_DIR"
-  echo "**** to copy ***"
-  echo "$0 copy SRC_DIR_NOCT DEST_DIR"
   exit
 fi
 
@@ -245,32 +243,17 @@ rm -f $FFMPEG_LOG_FILE
 rm -f $FFMPEG_SP_LOG_FILE
 
 
-#### COPY MODE ####
-
-if [ "$CMD_THIS" = "copy" ]; then
-
-  LIST=`/bin/ls $SRC_DIR | grep '[0-1][0-9][0-9]_.*[.]wav'`
-  for i in $LIST ; do
-    OUT_FILE=${DEST_DIR}/${i}
-    echo "Output to $OUT_FILE"
-    rm -f "$OUT_FILE"
-    "$FFMPEG" -i ${SRC_DIR}/${i} $FFMPEG_OPT $OUT_FILE 2> /dev/null
-  done
-
-  exit 0
-
-fi
-
-
-
 #### Support of two SRC_DIR ####
 
-SRC_DIR_0="`echo $SRC_DIR | awk -F: '{print $1;}'`"
+SRC_DIR_0=${SRC_DIR%:*}
 if [ "$SRC_DIR_0" != "" ]; then
   SRC_DIR_INFO_0='[DIR_0]'
 fi
 
-SRC_DIR_1="`echo $SRC_DIR | awk -F: '{print $2;}'`"
+SRC_DIR_1=${SRC_DIR##*:}
+if [ "$SRC_DIR_1" = "$SRC_DIR_0" ]; then
+  SRC_DIR_1=""
+fi
 if [ "$SRC_DIR_1" != "" ]; then
   SRC_DIR_INFO_1='[DIR_1]'
 fi
@@ -314,8 +297,8 @@ echo "VOL_OFFSET=[$VOL_OFFSET]"
 #### Main loop ####
 
 for i in $LIST ; do
-  KEY=`echo $i | awk -F, '{printf("%s\n",$1);}'`
-  FREQ=`echo $i | awk -F, '{printf("%s\n",$2);}'`
+  KEY=${i%,*}
+  FREQ=${i##*,}
   N_ID=`echo "$KEY_NID_TXT" | grep "^$KEY" | awk '{print $2;}'`
   if [ "$SELECTED_LAYER" = "" ]; then
     LIST_VEL=""
@@ -405,8 +388,15 @@ for i in $LIST ; do
   ASSIGN_THIS_ALL=`echo "$ASSIGN_TXT" | grep "^$N_ID" | \
     awk '{ split($0,ARR," "); idx=2; for(i=1;i<='$N_LAYERS';i++){ printf("%s ",ARR[idx]); if (idx<length(ARR)){idx++;} } printf("\n"); }'`
   ASSIGN_COL1=`echo "$ASSIGN_TXT" | grep "^$N_ID" | sed -e 's/[ ].*//'`
-  ASSIGN_COL1_2=`echo "$ASSIGN_COL1" | awk -F, '{ print $2; }'`
-  ASSIGN_COL1_3=`echo "$ASSIGN_COL1" | awk -F, '{ print $3; }'`
+  ASSIGN_COL1_X=${ASSIGN_COL1#*,}
+  if [ "$ASSIGN_COL1" = "$ASSIGN_COL1_X" ]; then
+    ASSIGN_COL1_2=""
+    ASSIGN_COL1_3=""
+  else
+    ASSIGN_COL1_2=${ASSIGN_COL1_X%,*}
+    ASSIGN_COL1_3=${ASSIGN_COL1_X##*,}
+  fi
+  #echo "######## ASSIGN_COL1_2=$ASSIGN_COL1_2  ASSIGN_COL1_3=$ASSIGN_COL1_3"
   #
   if [ "$VOL_THIS_ALL" = "" ]; then
     #VOL_THIS_ALL="0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0"
@@ -468,12 +458,25 @@ for i in $LIST ; do
     ORIG_NAME=${KEY}v${j}
     ASSIGN_THIS=`echo $j $ASSIGN_THIS_ALL | awk '{ split($0,ARR," "); print ARR[1 + ARR[1]]; }'`
     J_IN="${USED_KEY}v${ASSIGN_THIS}.wav"
+    #
     IN_FILE="${SRC_DIR_0}/$J_IN"
     IN_DIR_INFO="$SRC_DIR_INFO_0"
     if [ ! -f "$IN_FILE" ]; then
-      IN_FILE="${SRC_DIR_1}/$J_IN"
-      IN_DIR_INFO="$SRC_DIR_INFO_1"
+      IN_FILE="${SRC_DIR_0}/src/$J_IN"
+      IN_DIR_INFO="${SRC_DIR_INFO_0}/src"
     fi
+    #
+    if [ ! -f "$IN_FILE" ]; then
+      if [ "$SRC_DIR_1" != "" ]; then
+        IN_FILE="${SRC_DIR_1}/$J_IN"
+        IN_DIR_INFO="$SRC_DIR_INFO_1"
+        if [ ! -f "$IN_FILE" ]; then
+          IN_FILE="${SRC_DIR_1}/src/$J_IN"
+          IN_DIR_INFO="${SRC_DIR_INFO_1}/src"
+        fi
+      fi
+    fi
+    #
     if [ -f "$IN_FILE" ]; then
       OUT_FILENAME=`echo ${ORIG_NAME}.wav | sed $ARG_OUTFILE_SED`
       OUT_FILE=${DEST_DIR}/${OUT_FILENAME}
@@ -568,8 +571,17 @@ if [ "$FLAG_DO" = "1" ]; then
 
   SRC_DIR_HARM=./harm_corr
 
-  echo "sh mk_harm.sh $FFMPEG $SRC_DIR $SRC_DIR_HARM"
-  sh mk_harm.sh "$FFMPEG" "$SRC_DIR" "$SRC_DIR_HARM"
+  if [ -f $SRC_DIR_0/harmLA0.wav ]; then
+    SRC_DIR_HARM_ORIG=$SRC_DIR_0
+  else
+    SRC_DIR_HARM_ORIG=$SRC_DIR_1
+  fi
+
+  echo "#### SRC_DIR_HARM_ORIG = $SRC_DIR_HARM_ORIG"
+  echo "#### SRC_DIR_HARM      = $SRC_DIR_HARM"
+
+  echo "sh mk_harm.sh $FFMPEG $SRC_DIR_HARM_ORIG $SRC_DIR_HARM"
+  sh mk_harm.sh "$FFMPEG" "$SRC_DIR_HARM_ORIG" "$SRC_DIR_HARM"
 
   LIST=`cat harm_vol.txt | tr -d '\r' | awk '{printf("%s,%s\n",$1,$2);}'`
 
@@ -600,8 +612,16 @@ fi
 
 if [ "$FLAG_DO" = "1" ]; then
 
-  echo "FFMPEG_OPT='$FFMPEG_OPT' sh mk_rel.sh $FFMPEG $SRC_DIR $DEST_DIR"
-  FFMPEG_OPT="$FFMPEG_OPT" sh mk_rel.sh "$FFMPEG" "$SRC_DIR" "$DEST_DIR"
+  if [ -f $SRC_DIR_0/rel1.wav ]; then
+    SRC_DIR_REL_ORIG=$SRC_DIR_0
+  else
+    SRC_DIR_REL_ORIG=$SRC_DIR_1
+  fi
+
+  echo "#### SRC_DIR_REL_ORIG = $SRC_DIR_REL_ORIG"
+
+  echo "FFMPEG_OPT='$FFMPEG_OPT' sh mk_rel.sh $FFMPEG $SRC_DIR_REL_ORIG $DEST_DIR"
+  FFMPEG_OPT="$FFMPEG_OPT" sh mk_rel.sh "$FFMPEG" "$SRC_DIR_REL_ORIG" "$DEST_DIR"
 
 fi
 
@@ -617,10 +637,19 @@ fi
 
 if [ "$FLAG_DO" = "1" ]; then
 
+  if [ -f $SRC_DIR_0/pedalD1.wav ]; then
+    SRC_DIR_PEDAL_ORIG=$SRC_DIR_0
+  else
+    SRC_DIR_PEDAL_ORIG=$SRC_DIR_1
+  fi
+
+  echo "#### SRC_DIR_PEDAL_ORIG = $SRC_DIR_PEDAL_ORIG"
+
+
   MASTER_VOLUME=19.0
 
   FILE=pedalD1.wav
-  IN_FILE=${SRC_DIR}/$FILE
+  IN_FILE=${SRC_DIR_PEDAL_ORIG}/$FILE
   OUT_FILE=${DEST_DIR}/$FILE
 
   echo "Output: $FILE -> $OUT_FILE"
@@ -630,7 +659,7 @@ if [ "$FLAG_DO" = "1" ]; then
   "$FFMPEG" -i $IN_FILE -af volume=${MASTER_VOLUME}dB $FFMPEG_OPT "$OUT_FILE" 2> /dev/null
 
   FILE=pedalD2.wav
-  IN_FILE=${SRC_DIR}/$FILE
+  IN_FILE=${SRC_DIR_PEDAL_ORIG}/$FILE
   OUT_FILE=${DEST_DIR}/$FILE
 
   echo "Output: $FILE -> $OUT_FILE"
@@ -643,7 +672,7 @@ if [ "$FLAG_DO" = "1" ]; then
   MASTER_VOLUME=26.0
 
   FILE=pedalU1.wav
-  IN_FILE=${SRC_DIR}/$FILE
+  IN_FILE=${SRC_DIR_PEDAL_ORIG}/$FILE
   OUT_FILE=${DEST_DIR}/$FILE
 
   echo "Output: $FILE -> $OUT_FILE"
@@ -653,7 +682,7 @@ if [ "$FLAG_DO" = "1" ]; then
   "$FFMPEG" -i $IN_FILE -af volume=${MASTER_VOLUME}dB $FFMPEG_OPT "$OUT_FILE" 2> /dev/null
 
   FILE=pedalU2.wav
-  IN_FILE=${SRC_DIR}/$FILE
+  IN_FILE=${SRC_DIR_PEDAL_ORIG}/$FILE
   OUT_FILE=${DEST_DIR}/$FILE
 
   echo "Correct: $FILE -> $OUT_FILE"

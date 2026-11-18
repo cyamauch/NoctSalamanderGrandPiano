@@ -57,13 +57,6 @@ DESTDIR48FLAC = ../$(DESTDIR_BASENAME)_48khz24bit_flac
 DESTDIR48TEST = ../NoctSalamanderGrandPiano_Test
 DESTPCMDIR48TEST = $(DESTDIR48TEST)/48khz24bit
 
-SRCDIR44 =  ../SalamanderGrandPianoV3_44.1khz16bit
-SRCPCMDIR44 =  $(SRCDIR44)/44.1khz16bit
-DESTDIR44 = ../$(DESTDIR_BASENAME)_44.1khz16bit
-DESTPCMDIR44 = $(DESTDIR44)/44.1khz16bit
-
-DESTDIR44TEST = ../$(DESTDIR_BASENAME)_Test
-DESTPCMDIR44TEST = $(DESTDIR44TEST)/44.1khz16bit
 
 vol_factor.txt::
 	echo "$(FFMPEG)" > ffmpeg_path.txt
@@ -104,9 +97,6 @@ src48:: vol_factor.txt
 noct48:: sfz48 src48
 	mkdir -p $(DESTPCMDIR48)
 	cp -p $(SRCDIR48)/README $(DESTDIR48)/README.orig.txt
-	cp -p $(SRCPCMDIR48)/h*.wav $(DESTPCMDIR48)/.
-	cp -p $(SRCPCMDIR48)/p*.wav $(DESTPCMDIR48)/.
-	cp -p $(SRCPCMDIR48)/r*.wav $(DESTPCMDIR48)/.
 	VERSION5=0 FS_SRC=48000 FFMPEG="$(FFMPEG)" FFMPEG_OPT="-c:a pcm_s24le" sh build.sh make $(SRCPCMPATH48) $(DESTPCMDIR48) 0.7
 
 wav48only::	vol_factor.txt
@@ -116,31 +106,9 @@ wav48only::	vol_factor.txt
 flac48::
 	FFMPEG="$(FFMPEG)" sh cnv_flac.sh $(DESTDIR48) $(DESTDIR48FLAC)
 
-sfz44::
-	mkdir -p $(DESTPCMDIR44)
-	VERSION5=0 sh mk_sfz.sh $(SRCDIR48)/SalamanderGrandPianoV3.sfz $(DESTPCMDIR44) $(DEST_SFZ_BASENAME) sfz_vol_factor_base_flat.txt _flat
-
-noct44:: sfz44
-	mkdir -p $(DESTPCMDIR44)
-	mkdir -p $(DESTDIR44)/src
-	cp -p README.txt $(DESTDIR44)/.
-	cp -p rename_wav.sh freq_data.csv freq-sec.txt freq-sec_fnc.png $(DESTDIR44)/src/.
-	cp -p $(MAKEFILE) build.sh mk_special.sh setup_overtone.sh mk_vol_factor.sh $(DESTDIR44)/src/.
-	cp -p pcm_seek_pos_samples.txt freq_piano_data.txt key_n-id.txt $(DESTDIR44)/src/.
-	cp -p overtone_root.txt $(OVERTONE_CONFIG) $(OVERTONE3_CONFIG) $(BASS_CONFIG) $(DESTDIR44)/src/.
-	cp -p *_factor*.txt assign.txt tuned.txt filter_direct.txt sfz_sed_args.txt $(DESTDIR44)/src/.
-	cp -p sfz_vol_factor_base*.txt mk_sfz.sh prep_sfz.sh sfz_inserted.txt $(DESTDIR44)/src/.
-	cp -p $(SRCDIR44)/README $(DESTDIR44)/README.orig.txt
-	cp -p $(SRCPCMDIR44)/h*.wav $(DESTPCMDIR44)/.
-	cp -p $(SRCPCMDIR44)/p*.wav $(DESTPCMDIR44)/.
-	cp -p $(SRCPCMDIR44)/r*.wav $(DESTPCMDIR44)/.
-	VERSION5=0 FFMPEG="$(FFMPEG)" FFMPEG_OPT="-c:a pcm_s16le -ar 44100" sh build.sh copy $(DESTPCMDIR48) $(DESTPCMDIR44)
-
 clean48::
 	rm -rf $(DESTDIR48)
 
-clean44::
-	rm -rf $(DESTDIR44)
 
 #
 # Create mono version of WAV files for devel.
@@ -148,8 +116,4 @@ clean44::
 test48:: vol_factor.txt
 	mkdir -p $(DESTPCMDIR48TEST)
 	VERSION5=0 FS_SRC=48000 FFMPEG="$(FFMPEG)" FFMPEG_OPT="-ac 1 -c:a pcm_s24le" sh build.sh make $(SRCPCMPATH48) $(DESTPCMDIR48TEST)
-
-test44:: vol_factor.txt
-	mkdir -p $(DESTPCMDIR44TEST)
-	VERSION5=0 FS_SRC=44100 FFMPEG="$(FFMPEG)" FFMPEG_OPT="-ac 1 -c:a pcm_s16le" sh build.sh make $(SRCPCMDIR44) $(DESTPCMDIR44TEST)
 

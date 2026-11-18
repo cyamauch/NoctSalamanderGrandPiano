@@ -412,23 +412,18 @@ cat tmp_unsampled.txt tmp5.sfz | awk '{ \
     else if ( idx == 15 ) { split(substr($0,4),VOL15," "); } \
     else if ( idx == 16 ) { \
       split(substr($0,4),VOL16," "); \
-      if ( idx == '$N_LAYERS' ) { FLG = 1; } \
     } \
     else if ( idx == 17 ) { \
       split(substr($0,4),VOL17," "); \
-      if ( idx == '$N_LAYERS' ) { FLG = 1; } \
     } \
     else if ( idx == 18 ) { \
       split(substr($0,4),VOL18," "); \
-      if ( idx == '$N_LAYERS' ) { FLG = 1; } \
     } \
     else if ( idx == 19 ) { \
       split(substr($0,4),VOL19," "); \
-      if ( idx == '$N_LAYERS' ) { FLG = 1; } \
     } \
     else if ( idx == 20 ) { \
       split(substr($0,4),VOL20," "); \
-      if ( idx == '$N_LAYERS' ) { FLG = 1; } \
     } \
   } \
   else { \
