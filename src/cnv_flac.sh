@@ -23,6 +23,14 @@ fi
 
 ####
 
+if [ "$2" = "" ]; then
+  echo "[USAGE]"
+  echo "$0 SRC DEST"
+  exit
+fi
+
+####
+
 mkdir -p "$DEST"
 
 echo cp -p $SRC/README.txt $DEST/.
@@ -31,7 +39,7 @@ cp -p $SRC/README.orig.txt $DEST/.
 echo cp -pR $SRC/src $DEST/.
 cp -pR $SRC/src $DEST/.
 
-for i in $SRC/sfz_* ; do
+for i in $SRC/sfz*_* ; do
   OBJ0=`echo $i | sed -e 's/^[.]*[/]//' -e 's/^[^/]*[/]//'`
   echo mkdir -p $DEST/$OBJ0
   mkdir -p $DEST/$OBJ0

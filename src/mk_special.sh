@@ -406,17 +406,58 @@ elif [ "$KEY" = "A3" ]; then
 
   F_F=`echo $VEL $F_FACTOR_EFF $F_FACTOR | awk '{ split($0,ARR," "); print ARR[2] * ARR[2 + ARR[1]]; }'`
 
-  rm -f $OUT_FILE
-
   EQ_STR=`echo $F_F | awk '{ printf("equalizer=f=2680:t=h:w=70:g=%g:r=f32,equalizer=f=3144:t=h:w=70:g=%g:r=f32,equalizer=f=3379:t=h:w=70:g=%g:r=f32,equalizer=f=3617:t=h:w=70:g=%g:r=f32\n",-8.0*$1,-15.0*$1,-14.0*$1,-20.0*$1); }'`
+
+  # 2026.11.25: Adjustments for pedal resonance
+  if [ "$VEL" = "1" ]; then
+    EQ_STR="${EQ_STR},equalizer=f=1700.0:t=h:w=1700.0:g=-6.0:r=f32"
+  fi
 
   # Adjust amount of high frequency components (around 6000Hz)
   EQ_STR2=`echo $F_F | awk '{ printf("equalizer=f=4900:t=h:w=1000:g=%g:r=f32,equalizer=f=6200:t=h:w=1000:g=%g:r=f32\n",-8.0*$1,-15.0*$1); }'`
 
+  ##EQ_STR3=`echo $F_F | awk '{ printf("equalizer=f=4900:t=h:w=1000:g=%g:r=f32,equalizer=f=6200:t=h:w=1000:g=%g:r=f32\n",-12.0*$1,-23.0*$1); }'`
+  ##EQ_STR4="equalizer=f=4900:t=h:w=1000:g=-4:r=f32,equalizer=f=6200:t=h:w=1000:g=-6:r=f32"
+  ##EQ_STR4="equalizer=f=4586:t=h:w=50:g=-24:r=f32,equalizer=f=5086:t=h:w=50:g=-24:r=f32,equalizer=f=6291:t=h:w=60:g=-24:r=f32"
+
+  # Reduce Atack ziiiiin sound
+  EQ_STR4="equalizer=f=4586:t=h:w=45:g=-12:r=f32,equalizer=f=5226:t=h:w=100:g=-16:r=f32"
+  #EQ_STR4="equalizer=f=4586:t=h:w=45:g=-4:r=f32,equalizer=f=5226:t=h:w=100:g=-8:r=f32"
+
+  #
+
+  D_FADE1=0.5
+  ST_FADE2=0.0
+  D_FADE2=1.0
+
   ###LOG###
-  echo FFMPEG -i $IN_FILE -af ${EQ_STR},${EQ_STR2} -c:a pcm_f32le $OUT_FILE >> $FFMPEG_SP_LOG_FILE
+  echo FFMPEG -i $IN_FILE -af ${EQ_STR4},${EQ_STR},${EQ_STR2},afade=t=in:st=0:d=${D_FADE1} -c:a pcm_f32le _tmp_sub_0.wav >> $FFMPEG_SP_LOG_FILE
+  echo FFMPEG -i $IN_FILE -af ${EQ_STR},${EQ_STR2},afade=t=out:st=0:d=${D_FADE1} -c:a pcm_f32le _tmp_sub_1.wav >> $FFMPEG_SP_LOG_FILE
+  echo FFMPEG -i _tmp_sub_0.wav -i _tmp_sub_1.wav -filter_complex "amix=normalize=0" -c:a pcm_f32le _tmp_sub_2.wav >> $FFMPEG_SP_LOG_FILE
+
+  echo FFMPEG -i $IN_FILE -af ${EQ_STR},${EQ_STR2},afade=t=in:st=${ST_FADE2}:d=${D_FADE2} -c:a pcm_f32le _tmp_sub_0.wav >> $FFMPEG_SP_LOG_FILE
+  echo FFMPEG -i _tmp_sub_2.wav -af ${EQ_STR},${EQ_STR2},afade=t=out:st=${ST_FADE2}:d=${D_FADE2} -c:a pcm_f32le _tmp_sub_1.wav >> $FFMPEG_SP_LOG_FILE
+  echo FFMPEG -i _tmp_sub_0.wav -i _tmp_sub_1.wav -filter_complex "amix=normalize=0" -c:a pcm_f32le $OUT_FILE >> $FFMPEG_SP_LOG_FILE
+
   #########
-  "$FFMPEG" -i $IN_FILE -af ${EQ_STR},${EQ_STR2} -c:a pcm_f32le $OUT_FILE
+  # Atack Part
+  rm -f _tmp_sub_0.wav _tmp_sub_1.wav _tmp_sub_2.wav
+  "$FFMPEG" -i $IN_FILE -af ${EQ_STR4},${EQ_STR},${EQ_STR2},afade=t=in:st=0:d=${D_FADE1} -c:a pcm_f32le _tmp_sub_0.wav
+  "$FFMPEG" -i $IN_FILE -af ${EQ_STR},${EQ_STR2},afade=t=out:st=0:d=${D_FADE1} -c:a pcm_f32le _tmp_sub_1.wav
+  "$FFMPEG" -i _tmp_sub_0.wav -i _tmp_sub_1.wav -filter_complex "amix=normalize=0" -c:a pcm_f32le _tmp_sub_2.wav
+
+  # Mid Part
+  rm -f _tmp_sub_0.wav _tmp_sub_1.wav $OUT_FILE
+  "$FFMPEG" -i $IN_FILE -af ${EQ_STR},${EQ_STR2},afade=t=in:st=0:d=${D_FADE2} -c:a pcm_f32le _tmp_sub_0.wav
+  "$FFMPEG" -i _tmp_sub_2.wav -af ${EQ_STR},${EQ_STR2},afade=t=out:st=0:d=${D_FADE2} -c:a pcm_f32le _tmp_sub_1.wav
+  "$FFMPEG" -i _tmp_sub_0.wav -i _tmp_sub_1.wav -filter_complex "amix=normalize=0" -c:a pcm_f32le $OUT_FILE
+
+
+  ###LOG###
+  #echo FFMPEG -i $IN_FILE -af ${EQ_STR},${EQ_STR2} -c:a pcm_f32le $OUT_FILE >> $FFMPEG_SP_LOG_FILE
+  #########
+  #"$FFMPEG" -i $IN_FILE -af ${EQ_STR},${EQ_STR2} -c:a pcm_f32le $OUT_FILE
+
 
   ############################################################################
 
@@ -433,6 +474,8 @@ elif [ "$KEY" = "C4" ]; then
   ##F_FACTOR_EFF=1.0
   # V5.2
   F_FACTOR_EFF=0.9
+  # 2026.11.30
+  F_FACTOR_EFF=0.85
 
   F_F=`echo $VEL $F_FACTOR_EFF $F_FACTOR | awk '{ split($0,ARR," "); print ARR[2] * ARR[2 + ARR[1]]; }'`
 
@@ -455,15 +498,23 @@ elif [ "$KEY" = "C4" ]; then
 
   rm -f $OUT_FILE
 
-  EQ_STR=`echo $F_F | awk '{ printf("equalizer=f=2630:t=h:w=70:g=%g:r=f32,equalizer=f=3200:t=h:w=70:g=%g:r=f32,equalizer=f=3482:t=h:w=70:g=%g:r=f32,equalizer=f=3767:t=h:w=70:g=%g:r=f32,equalizer=f=4044:t=h:w=80:g=%g:r=f32,equalizer=f=4338:t=h:w=80:g=%g:r=f32\n",-5.0*$1,-7.0*$1,-13.0*$1,-6.0*$1,-18.0*$1,-10.0*$1); }'`
+  # Adjust 523Hz (V7.0 overall)
+  EQ_STR0="equalizer=f=261:t=h:w=26:g=+0:r=f32,equalizer=f=523:t=h:w=52:g=-7:r=f32,equalizer=f=786:t=h:w=78:g=+6:r=f32,equalizer=f=1049:t=h:w=104:g=+5:r=f32"
+
+  EQ_STR=`echo $F_F | awk '{ printf("equalizer=f=2653:t=h:w=70:g=%g:r=f32,equalizer=f=3202:t=h:w=70:g=%g:r=f32,equalizer=f=3480:t=h:w=70:g=%g:r=f32,equalizer=f=3767:t=h:w=70:g=%g:r=f32,equalizer=f=4049:t=h:w=80:g=%g:r=f32,equalizer=f=4337:t=h:w=80:g=%g:r=f32\n",-5.0*$1,-7.0*$1,-13.0*$1,-6.0*$1,-18.0*$1,-10.0*$1); }'`
+
+  # 2026.11.25: Adjustments for pedal resonance
+  if [ "$VEL" = "1" ]; then
+    EQ_STR="${EQ_STR},equalizer=f=2000.0:t=h:w=2000.0:g=-12.0:r=f32"
+  fi
 
   # Adjust amount of high frequency components (around 6000Hz)
   EQ_STR2=`echo $F_F | awk '{ printf("equalizer=f=6200:t=h:w=1000:g=%g:r=f32\n",-15.0*$1); }'`
 
   ###LOG###
-  echo FFMPEG -i $IN_FILE -af ${EQ_STR},${EQ_STR2} -c:a pcm_f32le $OUT_FILE >> $FFMPEG_SP_LOG_FILE
+  echo FFMPEG -i $IN_FILE -af ${EQ_STR0},${EQ_STR},${EQ_STR2} -c:a pcm_f32le $OUT_FILE >> $FFMPEG_SP_LOG_FILE
   #########
-  "$FFMPEG" -i $IN_FILE -af ${EQ_STR},${EQ_STR2} -c:a pcm_f32le $OUT_FILE
+  "$FFMPEG" -i $IN_FILE -af ${EQ_STR0},${EQ_STR},${EQ_STR2} -c:a pcm_f32le $OUT_FILE
 
   ############################################################################
 
@@ -474,6 +525,10 @@ elif [ "$KEY" = "F#5" ]; then
   # Remove very high frequency noise
 
   ##EQ_STR_0="equalizer=f=4453:t=h:w=10.0:g=-40.0:r=f32,equalizer=f=4653:t=h:w=10.0:g=-40.0:r=f32,equalizer=f=4659:t=h:w=10.0:g=-40.0:r=f32,equalizer=f=5207:t=h:w=10.0:g=-40.0:r=f32"
+
+  # 2026.11.21: Enhance Strike
+  STRIKE_ADJ="-2.0"
+  EQ_STR_0="equalizer=f=742:t=h:w=10.0:g=${STRIKE_ADJ}:r=f32,equalizer=f=1485:t=h:w=15.0:g=${STRIKE_ADJ}:r=f32,equalizer=f=2237:t=h:w=20.0:g=${STRIKE_ADJ}:r=f32,equalizer=f=2996:t=h:w=20.0:g=${STRIKE_ADJ}:r=f32,equalizer=f=3771:t=h:w=20.0:g=${STRIKE_ADJ}:r=f32,equalizer=f=4554:t=h:w=45:g=${STRIKE_ADJ}:r=f32"
 
   EQ_STR_1="equalizer=f=5457:t=h:w=10.0:g=-40.0:r=f32,equalizer=f=5545:t=h:w=10.0:g=-40.0:r=f32,equalizer=f=8325:t=h:w=20.0:g=-20.0:r=f32"
 
@@ -491,9 +546,9 @@ elif [ "$KEY" = "F#5" ]; then
   ##"$FFMPEG" -i $IN_FILE -af ${EQ_STR_0},${EQ_STR_1},${EQ_STR2} -c:a pcm_f32le $OUT_FILE
 
   ###LOG###
-  echo FFMPEG -i $IN_FILE -af ${EQ_STR_1},${EQ_STR2} -c:a pcm_f32le $OUT_FILE >> $FFMPEG_SP_LOG_FILE
+  echo FFMPEG -i $IN_FILE -af ${EQ_STR_0},${EQ_STR_1},${EQ_STR2} -c:a pcm_f32le $OUT_FILE >> $FFMPEG_SP_LOG_FILE
   #########
-  "$FFMPEG" -i $IN_FILE -af ${EQ_STR_1},${EQ_STR2} -c:a pcm_f32le $OUT_FILE
+  "$FFMPEG" -i $IN_FILE -af ${EQ_STR_0},${EQ_STR_1},${EQ_STR2} -c:a pcm_f32le $OUT_FILE
 
   ############################################################################
 
@@ -505,20 +560,29 @@ elif [ "$KEY" = "C6" ]; then
 
   # Reduce strike and adjust the balance between the fundamental/overtone
 
-  #########          v1            v2            v3            v4            v5            v6            v7
-  EQ_GIN="11,-3,6,3,7,5 10,-4,5,2,6,4 10,-4,5,2,6,4 10,-4,5,2,6,4  9,-5,4,1,5,3  9,-5,4,1,5,3  9,-5,4,1,5,3"
+  #########          v1            v2            v3            v4            v5            v6            v7            v8
+  EQ_GIN="11,-3,6,10,4,5 10,-4,5,2,6,4 10,-4,5,1,2,4 10,-4,5,3,1,4  9,-5,4,3,3,3  9,-4,5,4,5,4  9,-5,4,1,5,3  8,-5,4,1,5,3"
   E_GIN=`echo $VEL $EQ_GIN | awk '{ split($0,ARR," "); print ARR[1 + ARR[1]]; }'`
   if [ "$E_GIN" = "" ]; then
     # DEFAULT
-    E_GIN="8,-6,3,0,4,2"
+    #E_GIN="8,-6,3,0,4,2"
+    E_GIN="8,-6,2,-2,0,1"
   fi
 
   # Boost weakening component (high-freq.)
-  GIN4277=1.0
-  GIN5403=7.0
-  GIN6590=1.0
+  #GIN4277=1.0
+  #GIN5403=7.0
+  #GIN6590=1.0
 
-  E_ARG=`echo $E_GIN | awk -F, '{printf("equalizer=f=1046.502:t=h:w=78:g=%s:r=f32,equalizer=f=2111:t=h:w=78:g=%s:r=f32,equalizer=f=3179:t=h:w=78:g=%s:r=f32,equalizer=f=4277:t=h:w=78:g=%s:r=f32,equalizer=f=5403:t=h:w=78:g=%s:r=f32,equalizer=f=6590:t=h:w=78:g=%s:r=f32\n",$1,$2,$3,'${GIN4277}'+$4,'${GIN5403}'+$5,'${GIN6590}'+$6);}'`
+  # 2026.12.4
+  GIN4277=3.0
+  GIN5403=8.0
+  GIN6590=2.0
+
+  # 2026.11.30
+  GIN7778=6.0
+
+  E_ARG=`echo $E_GIN | awk -F, '{printf("equalizer=f=1046.502:t=h:w=78:g=%s:r=f32,equalizer=f=2111:t=h:w=78:g=%s:r=f32,equalizer=f=3179:t=h:w=78:g=%s:r=f32,equalizer=f=4277:t=h:w=78:g=%s:r=f32,equalizer=f=5403:t=h:w=78:g=%s:r=f32,equalizer=f=6590:t=h:w=78:g=%s:r=f32,equalizer=f=7778:t=h:w=78:g=%s:r=f32\n",$1,$2,$3,'${GIN4277}'+$4,'${GIN5403}'+$5,'${GIN6590}'+$6,'${GIN7778}');}'`
 
   rm -f _tmp_sub_0.wav _tmp_sub_1.wav _tmp_sub_2.wav $OUT_FILE
 
@@ -542,6 +606,114 @@ elif [ "$KEY" = "C6" ]; then
   "$FFMPEG" -i _tmp_sub_0.wav -af "highpass=f=700.0:t=q:w=0.707:r=f32,afade=t=in:st=0:d=3.0,volume=5.0" -c:a pcm_f32le _tmp_sub_2.wav
 
   "$FFMPEG" -i _tmp_sub_1.wav -i _tmp_sub_2.wav -filter_complex "amix=normalize=0" -c:a pcm_f32le $OUT_FILE
+
+  ############################################################################
+
+elif [ "$KEY" = "D#6" ]; then
+
+  ############################################################################
+
+  # D#6 ... 1244.508
+
+  # Remove non-overtone frequency components 2
+  EQ_STR0="equalizer=f=4639:t=h:w=30.0:g=-20.0:r=f32,equalizer=f=4862:t=h:w=10.0:g=-40.0:r=f32,equalizer=f=4987:t=h:w=10.0:g=-40.0:r=f32,equalizer=f=5028:t=h:w=10.0:g=-40.0:r=f32"
+
+  # Reduce very high frequency noise
+  EQ_STR1="equalizer=f=7194:t=h:w=140.0:g=-18.0:r=f32,equalizer=f=7650:t=h:w=100.0:g=-18.0:r=f32,equalizer=f=8800:t=h:w=400.0:g=-18.0:r=f32,equalizer=f=9343:t=h:w=90.0:g=-3.0:r=f32,equalizer=f=10636:t=h:w=500.0:g=-18.0:r=f32,equalizer=f=12491:t=h:w=100.0:g=-6.0:r=f32,equalizer=f=13945:t=h:w=140:g=-12.0:r=f32,equalizer=f=14450:t=h:w=200:g=-24.0:r=f32"
+
+  # Remove Atack Noise
+  #EQ_STR1="${EQ_STR1},equalizer=f=5028:t=h:w=10.0:g=-40.0:r=f32"
+  # Result A:
+  EQ_STR1="${EQ_STR1},equalizer=f=4400:t=h:w=110.0:g=-40:r=f32,equalizer=f=5800:t=h:w=150.0:g=-40:r=f32"
+
+  # 2026.12.3
+  #EQ_STR1="${EQ_STR1},equalizer=f=4400:t=h:w=110.0:g=-40:r=f32,equalizer=f=5800:t=h:w=150.0:g=-40:r=f32,equalizer=f=7100:t=h:w=71.0:g=-40:r=f32,equalizer=f=8600:t=h:w=86.0:g=-40:r=f32"
+
+  #EQ_STR1="${EQ_STR1},equalizer=f=2511:t=h:w=90.0:g=+3:r=f32,equalizer=f=3798:t=h:w=90.0:g=+8:r=f32,equalizer=f=5129:t=h:w=90.0:g=+20:r=f32,equalizer=f=6473:t=h:w=90.0:g=+26:r=f32,equalizer=f=7890:t=h:w=90.0:g=+24:r=f32,equalizer=f=9336:t=h:w=90.0:g=+12:r=f32,equalizer=f=7200:t=h:w=1500.0:g=-40:r=f32,"
+
+  # Reduce strike + Boost weakening component (2507Hz) (V7.0, V7.0 overall)
+  # f=1251,f=2511,f=3798,f=5129,f=6473,f=7890,f=9336 (Original Salamander)
+  EQ_BASE="+2,+2,-12,-11,+0,+0,+7"
+
+  # 2026.11.20: strike adj.
+  #EQ_BASE="+1.5,+2,-9,-6,+0,+2,+9"
+  #EQ_BASE="+1.5,+2,-10.5,-8.5,+0,+1,+8"
+  #EQ_BASE="+1.5,+1.5,-12,-11,+0,+0,+6.5"
+
+  # Result A:
+  # 2026.11.30: strike adj.
+  #EQ_BASE="+2,+3.5,-2,0,+4,+2,+2"
+
+  # 2026.12.4: small adj.
+  EQ_BASE="+2,+3.5,-2,0,+3,+2,+2"
+
+
+  #       v1            v2              v3                v4              v5             v6               v7                 v8            v9              v10            v11           v12           v13           v14            v15               v16           v17           v18           v19           v20
+  ##EQ_ADJ="7,-4,2,0,0,0  5,1.5,6,10,3,0  2.5,1.5,5,10,1,0  1,0.5,-2,7,3,0  0,-1,-5,3,3,0  0,-0.5,-4,1,1,0  0,-0.5,-3.5,0,1,0  0,0,-2,0,1,0  0,1,-0.5,1,0,0  0,1.5,1,0,1,0  0,2,1,0,-1,0  0,2,2,0,-1,2  0,2,3,0,-2,0  0,2,4,0,-3,0  0,2,4.5,-0.5,-4,0  0,2,5,0,-4,0  0,2,5,0,-4,0  0,2,5,0,-4,0  0,2,5,0,-4,0  0,2,5,0,-4,0"
+
+  # 2026.12.04: Remove high-freq. attack noise of v10-v16
+  EQ_ADJ="7,-4,2,0,0,0  5,1.5,6,10,3,0  2.5,1.5,5,10,1,0  1,0.5,-2,7,3,0  0,-1,-5,3,3,0  0,-0.5,-4,1,1,0  0,-0.5,-3.5,0,1,0  0,0,-2,0,1,0  0,1,-0.5,1,0,0  0,2,0,0,2  0,3,0,-2  0,3,0,-4,-1  0,4,2,-5  0,4,4,-6,0,1,7  0,4,4,-9,-1,1,9  0,4,4,-9,-2,1,9  0,4,4,-9,-2,1,9  0,4,4,-9,-2,1,9  0,4,4,-9,-2,1,9  0,4,4,-9,-2,1,9"
+
+  #
+  # Remove high-freq. attack noise of v10-v16
+  #
+  #       v1 v2 v3 v4 v5 v6 v7 v8 v9 v10v11v12v13v14v15 v16   v17v18v19v20
+  # High-freq. overall adj.
+  EQ_H_ADJ="0  0  0  0  0  0  0  0  0 2.5 5 7.5 10 12.7 15.3 18   18  18  18  18"
+  # Attack
+  ATK_ADJ="0  0  0  0  0  0  0  0  0  0  0  0  0  0  0  0.0   0  0  0  0"
+  # Volume
+  VOL_ADJ="0  0  0  0  0  0  0  0  0 +0.9 +1.5 +2.0 +3.4 +4.7 +6.0 +6.2  +6.2 +6.2 +6.2 +6.2"
+
+  E_GIN=`echo $VEL $EQ_ADJ | awk '{ split($0,ARR," "); print ARR[1 + ARR[1]]; }'`
+  H_GIN=`echo $VEL $EQ_H_ADJ | awk '{ split($0,ARR," "); print ARR[1 + ARR[1]]; }'`
+  AT_GIN=`echo $VEL $ATK_ADJ | awk '{ split($0,ARR," "); print ARR[1 + ARR[1]]; }'`
+  V_GIN=`echo $VEL $VOL_ADJ | awk '{ split($0,ARR," "); print ARR[1 + ARR[1]]; }'`
+
+  EQ_STR=`echo $EQ_BASE $E_GIN $AT_GIN | awk '{ \
+    split($1,ARR0,","); \
+    split($2,ARR1,","); \
+    for ( i=1 ; i <= length(ARR0) ; i++ ) { \
+      if ( i <= length(ARR1) ) { \
+        s[i] = ARR0[i] + ARR1[i] - $3; \
+      } else { \
+        s[i] = ARR0[i] - $3; \
+      } \
+    } \
+    printf("equalizer=f=1251:t=h:w=90.0:g=%g:r=f32,equalizer=f=2511:t=h:w=90.0:g=%g:r=f32,equalizer=f=3798:t=h:w=90.0:g=%g:r=f32,equalizer=f=5129:t=h:w=90.0:g=%g:r=f32,equalizer=f=6473:t=h:w=90.0:g=%g:r=f32,equalizer=f=7890:t=h:w=90.0:g=%g:r=f32,equalizer=f=9336:t=h:w=90.0:g=%g:r=f32\n",s[1],s[2],s[3],s[4],s[5],s[6],s[7]); \
+  }'`
+
+  EQ_H_STR="equalizer=f=6000:t=h:w=6000.0:g=${H_GIN}:r=f32"
+  V_STR="volume=${V_GIN}dB"
+
+  BASENAME="`echo $IN_FILE | sed -e 's/^.*[/]//'`"
+  if [ "$BASENAME" = "D#6v9.wav" ]; then
+    # Remove the last noise occurring after the 5-second mark in the v9 sample.
+    # t = around 4.8653 s
+    # v9  end point:   43 + 233493 samples
+    # v10 start point: 1  + 233493 samples
+    echo "  mk_special.sh: $BASENAME: Using v10 samples from the 5-second mark onwards."
+    DIRNAME="`echo $IN_FILE | sed -e 's/[/][^/][^/]*$//'`"
+    ALT_FILE="$DIRNAME/D#6v10.wav"
+    rm -f _tmp_sub_0.wav _tmp_sub_1.wav _tmp_sub_2.wav
+    "$FFMPEG" -i $IN_FILE -af atrim=end_sample=233536 -c:a pcm_f32le _tmp_sub_0.wav
+    "$FFMPEG" -i $ALT_FILE -af atrim=start_sample=233494 -c:a pcm_f32le _tmp_sub_1.wav
+    "$FFMPEG" -i _tmp_sub_0.wav -i _tmp_sub_1.wav -filter_complex concat=n=2:v=0:a=1 -c:a pcm_f32le _tmp_sub_2.wav
+    cp -p _tmp_sub_2.wav _tmp_D#6v9_corr.wav
+    IN_FILE=_tmp_sub_2.wav
+  fi
+
+  rm -f _tmp_sub_0.wav $OUT_FILE
+
+  ###LOG###
+  echo FFMPEG -i $IN_FILE -af ${EQ_STR0},${EQ_STR1} -c:a pcm_f32le _tmp_sub_0.wav >> $FFMPEG_SP_LOG_FILE
+  #########
+  "$FFMPEG" -i $IN_FILE -af ${EQ_STR0},${EQ_STR1} -c:a pcm_f32le _tmp_sub_0.wav
+
+  ###LOG###
+  echo FFMPEG -i _tmp_sub_0.wav -af ${EQ_H_STR},${EQ_STR} -c:a pcm_f32le $OUT_FILE >> $FFMPEG_SP_LOG_FILE
+  #########
+  "$FFMPEG" -i _tmp_sub_0.wav -af ${EQ_H_STR},${EQ_STR},${V_STR} -c:a pcm_f32le $OUT_FILE
 
   ############################################################################
 

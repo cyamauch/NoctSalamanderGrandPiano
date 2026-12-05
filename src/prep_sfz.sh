@@ -71,25 +71,25 @@ cat sfz_inserted.txt $SRC_SFZ | tr -d '\r' | sed -e 's/[ ][ ]*$//' $ARG_OUTFILE_
       print; \
     } \
   } \
-}' > tmp0.sfz
+}' > tmp1.sfz
 
 #
 # Mark [L][S] release resonances
 #
-cat tmp0.sfz | awk '{ \
-  if ( NR == 1 ) { \
-    cnt = 0; \
-  } \
-  if ( $1 == "<group>" && $2 == "trigger=release" ) { \
-    cnt++; \
-  } \
-  if ( 1 <= cnt && cnt <= 6 ) { \
-    if ( $1 == "<region>" || $1 == "<group>" ) { \
-      printf("//&"); \
-    } \
-  } \
-  print; \
-}' > tmp1.sfz
+#cat tmp0.sfz | awk '{ \
+#  if ( NR == 1 ) { \
+#    cnt = 0; \
+#  } \
+#  if ( $1 == "<group>" && $2 == "trigger=release" ) { \
+#    cnt++; \
+#  } \
+#  if ( 1 <= cnt && cnt <= 6 ) { \
+#    if ( $1 == "<region>" || $1 == "<group>" ) { \
+#      printf("//&"); \
+#    } \
+#  } \
+#  print; \
+#}' > tmp1.sfz
 
 #
 # to be TRUE Grand piano: i.e. F6 with half damper and F#6-C8 without damper.
@@ -188,8 +188,11 @@ cat tmp3.sfz | awk '{ \
 LIST_TRANSPOSE=`cat assign.txt | grep -v '^[ ]*#' | sort -n | awk '{ if(NR==1){flag=0;} if ($1!=""){ if(flag!=0){printf(",");} split($1,arr_v,","); v=arr_v[3]; if(v==""){v=0;} printf("%d:%s",int(substr($1,1,3)),v); flag=1; } }END{printf("\n");}'`
 #echo $LIST_TRANSPOSE > _.txt
 
+TEST_VEL_VAL="`echo $TEST_VEL | tr -d ' '`"
+
 cat tmp4.sfz | awk '{ \
   if ( NR == 1 ) { \
+    TEST_VEL="'${TEST_VEL_VAL}'"; \
     LINE_CNT_GLOBAL=0; \
     LINE_CNT_1ST_MASTER_PRMS=0; \
     MODE_STR=$1; \
@@ -198,7 +201,11 @@ cat tmp4.sfz | awk '{ \
       OFFSET_SEC=$2; \
     } \
     if ( substr($1,1,1) == "v" ) { \
-      SEL_VEL = $1; \
+      if ( TEST_VEL != "" ) { \
+        SEL_VEL = sprintf("v%02d",TEST_VEL); \
+      } else { \
+        SEL_VEL = $1; \
+      } \
     } \
     else { \
       SEL_VEL = ""; \
@@ -332,7 +339,7 @@ cat tmp4.sfz | awk '{ \
         fs1 = 48000.0 * 2.0^(trans1/12.0); \
         offset0 = OFFSET_SEC * fs0; \
         offset1 = (OFFSET_SEC - 0.001) * fs1; \
-        printf("<group> offset=%.0f // offset=%.0f-%.0f // key_group=%d [%s]\n",offset0-offset1,offset0,offset1,i,NOTE_NAMES[i]); \
+        printf("<group> offset=%.0f group=%d // offset=%.0f-%.0f // key_group=%d [%s]\n",offset0-offset1,i,offset0,offset1,i,NOTE_NAMES[i]); \
         if ( SEL_VEL == "" ) { print LINES[i]; } \
         else { \
           split(LINES[i],ARR,"\n"); \
@@ -358,25 +365,57 @@ cat tmp4.sfz | awk '{ \
 }' > tmp5.sfz
 
 #
-# tmp6.sfz is not used...
-# (Use this to adjust "Sampled Release" volume one by one)
+# Expand <region> for Sampled Release and create each <group>.
 #
 cat tmp5.sfz | awk '{
-  if ( 0 < match($2, /sample=.*harm[SLV].*[.]wav/) ) { \
+  if ( NR == 1 ) { \
+    count_grp = 0; \
+    count_line = 1; \
+  } \
+  if ( $2 == "trigger=release" ) { \
+    if ( 0 < match($4, /rt_decay=/) ) { \
+      str_decay = $4; \
+    } else if ( 0 < match($5, /rt_decay=/) ) { \
+      str_decay = $5; \
+    } \
+    if ( 6 < count_grp ) { \
+      print; \
+    } \
+    count_grp++; \
+  } \
+  else if ( 0 < match($2, /sample=.*harm[SLV].*[.]wav/) ) { \
     split($0,ARR," "); \
     lokey = substr(ARR[3],7); \
     hikey = substr(ARR[4],7); \
     if ( length(ARR) == 7 ) { \
       keycen = substr(ARR[7],17); \
       for ( i=lokey ; i <= hikey ; i++ ) { \
-        printf("%s %s lokey=%d hikey=%d %s %s %s\n",ARR[1],ARR[2],i,i,ARR[5],ARR[6],ARR[7]); \
+        ARR_LINES[i] = sprintf("%s%s %s lokey=%d hikey=%d %s %s %s %s\n",ARR_LINES[i],ARR[1],ARR[2],i,i,ARR[5],ARR[6],ARR[7],str_decay); \
+        count_line ++; \
       } \
     } \
     else { \
       keycen = substr(ARR[6],17); \
       for ( i=lokey ; i <= hikey ; i++ ) { \
-        printf("%s %s lokey=%d hikey=%d %s %s\n",ARR[1],ARR[2],i,i,ARR[5],ARR[6]); \
+        ARR_LINES[i] = sprintf("%s%s %s lokey=%d hikey=%d %s %s %s\n",ARR_LINES[i],ARR[1],ARR[2],i,i,ARR[5],ARR[6],str_decay); \
+        count_line ++; \
       } \
+    } \
+  } \
+  else if ( $0 == "" ) { \
+    if ( count_grp < 1 || 6 < count_grp ) { \
+      print; \
+    } \
+  } \
+  else if ( substr($1,1,3) == "//=" ) { \
+    if ( count_grp < 1 || 6 < count_grp ) { \
+      if ( count_grp == 7 ) { \
+        for ( i=21 ; i <= 88 ; i++ ) { \
+          printf("<group> group=%d trigger=release off_by=%d\n",200+i,i); \
+          printf("%s\n",ARR_LINES[i]); \
+        } \
+      } \
+      print; \
     } \
   } \
   else { \
@@ -389,7 +428,7 @@ cat $SRC_UNSAMPLED | sed -e 's/[ ][ ]*/ /g' -e 's/[ ]/,-,/g' | tr ',' ' ' > tmp_
 #
 # Insert volume parameters
 #
-cat tmp_unsampled.txt tmp5.sfz | awk '{ \
+cat tmp_unsampled.txt tmp6.sfz | awk '{ \
   if ( match($1, /^[0-9][0-9]$/) < 1 ) { \
     FLG = 1; \
   } \

@@ -405,13 +405,13 @@ if [ "$DEST_SFZ_BASENAME" != "" ]; then
           GROUP_VOLUME=-6.0; \
           printf("<group> group=301 group_volume=%g locc64=22  // key_offset = -%d,+%d\n",GROUP_VOLUME+('$RESONANCE_VOL_DB'),KEY_OFFSET,KEY_OFFSET); \
           printf("\n"); \
-          for ( i=21+KEY_OFFSET ; i <= 52 ; i++ ) { \
+          for ( i=21+KEY_OFFSET ; i <= 55 ; i++ ) { \
             printf("%s lokey=%d hikey=%d lovel=1 %s\n",SRC_0[i-KEY_OFFSET],i,i,SRC_1[i-KEY_OFFSET]); \
           } \
           printf("\n"); \
           printf("<group> group=302 group_volume=%g locc64=22\n",GROUP_VOLUME+('$RESONANCE_VOL_DB')); \
           printf("\n"); \
-          for ( i=21 ; i <= 52 ; i++ ) { \
+          for ( i=21 ; i <= 55 ; i++ ) { \
             printf("%s lokey=%d hikey=%d lovel=1 %s\n",SRC_0[i+KEY_OFFSET],i,i,SRC_1[i+KEY_OFFSET]); \
           } \
           printf("\n"); \
@@ -419,13 +419,13 @@ if [ "$DEST_SFZ_BASENAME" != "" ]; then
           GROUP_VOLUME=-6.0; \
           printf("<group> group=303 group_volume=%g locc64=22  // key_offset = -%d,+%d\n",GROUP_VOLUME+('$RESONANCE_VOL_DB'),KEY_OFFSET,KEY_OFFSET); \
           printf("\n"); \
-          for ( i=53 ; i <= 61 ; i++ ) { \
+          for ( i=56 ; i <= 61 ; i++ ) { \
             printf("%s lokey=%d hikey=%d lovel=1 %s\n",SRC_0[i-KEY_OFFSET],i,i,SRC_1[i-KEY_OFFSET]); \
           } \
           printf("\n"); \
           printf("<group> group=304 group_volume=%g locc64=22\n",GROUP_VOLUME+('$RESONANCE_VOL_DB')); \
           printf("\n"); \
-          for ( i=53 ; i <= 61 ; i++ ) { \
+          for ( i=56 ; i <= 61 ; i++ ) { \
             printf("%s lokey=%d hikey=%d lovel=1 %s\n",SRC_0[i+KEY_OFFSET],i,i,SRC_1[i+KEY_OFFSET]); \
           } \
           printf("\n"); \
