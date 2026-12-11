@@ -35,8 +35,8 @@ label_cc64=Sus Pedal
 label_cc72=Release Length
 label_cc99=Veltrack
 
-// Info: "ampeg_release" and "off_time" in the <global> section determine the 
-//       base release time.  These should basically be the same value.
+// Note: In the <global> section, the "ampeg_release" and "off_time" parameters
+//       are set to the values defined in sfz_base_config.txt.
 
 // Note: "ampeg_release_shape" seems to behave differently depending on the
 //       player/sampler software.
@@ -48,6 +48,7 @@ amp_veltrack_curvecc99=0  // 0 to 1 (Linear); see https://sfzformat.com/headers/
 note_polyphony=1
 ampeg_attack=0.001  // To fix clicking noise when using SFZ files in sfz_live/
 ampeg_release=1.0
+off_mode=time  // To enable off_time
 off_time=1.0
 amplitude_oncc7=100
 amplitude_curvecc7=4

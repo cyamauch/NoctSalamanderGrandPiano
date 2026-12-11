@@ -1,5 +1,7 @@
 #!/bin/sh
 
+. ./functions.sh
+
 #### Creating F#2, A2, etc. ####
 
 if [ "$5" = "" ]; then
@@ -95,8 +97,8 @@ elif [ "$KEY" = "F#2" ]; then
   # F#2 ... 92.499 Hz
 
   # Seek (start@0.010)
-  #            v1    v2    v3    v4    v5    v6    v7    v8    v9   v10   v11   v12   v13   v14   v15   v16
-  SEEK_ALL="0.009 0.009 0.006 0.007 0.007 0.003 0.001 0.006 0.006 0.006 0.004 0.008 0.011 0.011 0.012 0.010"
+  #            v1    v2    v3    v4    v5    v6    v7    v8    v9   v10   v11   v12   v13   v14   v15   v16   v17   v18   v19   v20
+  SEEK_ALL="0.009 0.009 0.006 0.007 0.007 0.003 0.001 0.006 0.006 0.006 0.004 0.008 0.011 0.011 0.012 0.010 0.010 0.010 0.010 0.010"
 
   SEEK=`echo $VEL $SEEK_ALL | awk '{ split($0,ARR," "); print ARR[1+$1]; }'`
 
@@ -107,13 +109,18 @@ elif [ "$KEY" = "F#2" ]; then
 
   # V5.2
   #########      v1     v2     v3     v4     v5     v6     v7     v8     v9    v10    v11    v12    v13    v14    v15    v16
-  HPASS_VOL="     0      0  -27dB -9.0dB -5.0dB -4.0dB -3.0dB -3.0dB -5.0dB -4.0dB -5.0dB -5.5dB -5.0dB -5.0dB -5.0dB -5.0dB"
-  OUTPT_VOL="   1.0 +2.3dB +2.3dB +2.0dB +1.5dB +1.0dB +0.5dB +0.4dB +0.5dB +0.1dB +0.2dB +0.2dB +0.2dB +0.2dB +0.2dB +0.2dB"
+  #HPASS_VOL="     0      0  -27dB -9.0dB -5.0dB -4.0dB -3.0dB -3.0dB -5.0dB -4.0dB -5.0dB -5.5dB -5.0dB -5.0dB -5.0dB -5.0dB"
+  #OUTPT_VOL="   1.0 +2.3dB +2.3dB +2.0dB +1.5dB +1.0dB +0.5dB +0.4dB +0.5dB +0.1dB +0.2dB +0.2dB +0.2dB +0.2dB +0.2dB +0.2dB"
+
+  # V7.0
+  #########      v1     v2     v3     v4     v5     v6     v7     v8     v9    v10    v11    v12    v13    v14    v15    v16    v17    v18    v19    v20
+  HPASS_VOL="     0      0   -9dB -9.0dB -5.0dB -4.0dB -3.0dB -2.0dB -6.0dB -4.0dB -4.0dB -5.5dB -7.0dB -6.0dB -4.0dB -4.0dB -4.0dB -4.0dB -4.0dB -4.0dB"
+  OUTPT_VOL="   1.0 +2.3dB +2.3dB +2.0dB +1.5dB +1.0dB +0.5dB +0.4dB +0.5dB +0.1dB +0.2dB +0.2dB +0.2dB +0.2dB +0.2dB +0.2dB +0.2dB +0.2dB +0.2dB +0.2dB"
 
   H_VOL=`echo $VEL $HPASS_VOL | awk '{ split($0,ARR," "); print ARR[1 + ARR[1]]; }'`
   O_VOL=`echo $VEL $OUTPT_VOL | awk '{ split($0,ARR," "); print ARR[1 + ARR[1]]; }'`
 
-  rm -f _tmp_sub_seek.wav _tmp_sub_0.wav _tmp_sub_1.wav _tmp_sub_2.wav _tmp_sub_3.wav $OUT_FILE
+  rm -f _tmp_sub_seek.wav _tmp_sub_0.wav _tmp_sub_1.wav _tmp_sub_2.wav _tmp_sub_3.wav _tmp_sub_4.wav $OUT_FILE
   ###LOG###
   echo FFMPEG -i $IN_FILE -ss $SEEK -c:a pcm_f32le _tmp_sub_seek.wav >> $FFMPEG_SP_LOG_FILE
   #########
@@ -129,13 +136,28 @@ elif [ "$KEY" = "F#2" ]; then
   "$FFMPEG" -i _tmp_sub_seek.wav -af afade=t=out:st=0:d=0.2:silence=0.0:curve=tri,equalizer=f=1035.0:t=h:w=1.0:g=-80:r=f32,volume=-0.3dB -c:a pcm_f32le _tmp_sub_1.wav
   "$FFMPEG" -i _tmp_sub_0.wav -i _tmp_sub_1.wav -filter_complex "amix=normalize=0" -c:a pcm_f32le _tmp_sub_2.wav
 
+  ##cat _tmp_sub_2.wav > $OUT_FILE
+
   # Enhance overtone
   ###LOG###
   echo FFMPEG -i _tmp_sub_2.wav -af highpass=f=250.0:t=q:w=0.707:r=f32,volume=$H_VOL -c:a pcm_f32le _tmp_sub_3.wav >> $FFMPEG_SP_LOG_FILE
   echo FFMPEG -i _tmp_sub_2.wav -i _tmp_sub_3.wav -filter_complex "amix=normalize=0,volume=${O_VOL}" -c:a pcm_f32le $OUT_FILE  >> $FFMPEG_SP_LOG_FILE
   #########
   "$FFMPEG" -i _tmp_sub_2.wav -af highpass=f=250.0:t=q:w=0.707:r=f32,volume=$H_VOL -c:a pcm_f32le _tmp_sub_3.wav
-  "$FFMPEG" -i _tmp_sub_2.wav -i _tmp_sub_3.wav -filter_complex "amix=normalize=0,volume=${O_VOL}" -c:a pcm_f32le $OUT_FILE
+  "$FFMPEG" -i _tmp_sub_2.wav -i _tmp_sub_3.wav -filter_complex "amix=normalize=0,volume=${O_VOL}" -c:a pcm_f32le _tmp_sub_4.wav
+
+  # Adjust overtone (low freq.) (V7.0)
+
+  # These do not work... because strange noise of attack...
+  #EQ_STR="equalizer=f=92:t=h:w=18:g=+0:r=f32,equalizer=f=184:t=h:w=36:g=+3:r=f32,equalizer=f=277:t=h:w=54:g=+2:r=f32,equalizer=f=369:t=h:w=72:g=+1:r=f32"
+  #EQ_STR="equalizer=f=92:t=h:w=18:g=-2:r=f32,equalizer=f=200:t=h:w=100:g=+12:r=f32,equalizer=f=554:t=h:w=200:g=-6:r=f32"
+
+  EQ_STR="equalizer=f=92:t=h:w=18:g=+0:r=f32"
+
+  ###LOG###
+  echo FFMPEG -i _tmp_sub_4.wav -af $EQ_STR -c:a pcm_f32le $OUT_FILE >> $FFMPEG_SP_LOG_FILE
+  #########
+  "$FFMPEG" -i _tmp_sub_4.wav -af $EQ_STR -c:a pcm_f32le $OUT_FILE
 
   ############################################################################
 
@@ -146,8 +168,8 @@ elif [ "$KEY" = "A2" ]; then
   # A2 ... 110.0 Hz
 
   # Seek (start@0.010)
-  #            v1    v2    v3    v4    v5    v6    v7    v8    v9   v10   v11   v12   v13   v14   v15   v16
-  SEEK_ALL="0.008 0.002 0.005 0.003 0.005 0.007 0.006 0.006 0.007 0.007 0.007 0.006 0.006 0.008 0.006 0.010"
+  #            v1    v2    v3    v4    v5    v6    v7    v8    v9   v10   v11   v12   v13   v14   v15   v16   v17   v18   v19   v20
+  SEEK_ALL="0.008 0.002 0.005 0.003 0.005 0.007 0.006 0.006 0.007 0.007 0.007 0.006 0.006 0.008 0.006 0.010 0.010 0.010 0.010 0.010"
 
   SEEK=`echo $VEL $SEEK_ALL | awk '{ split($0,ARR," "); print ARR[1+$1]; }'`
 
@@ -157,19 +179,32 @@ elif [ "$KEY" = "A2" ]; then
   ##OUTPT_VOL="+2.3dB +2.3dB +2.3dB +1.6dB +0.8dB +0.4dB   1.0    1.0    1.0    1.0    1.0    1.0    1.0    1.0    1.0    1.0"
 
   # V5.2
-  #########      v1     v2     v3     v4     v5     v6     v7     v8     v9    v10    v11    v12    v13    v14    v15    v16
-  HPASS_VOL=" -24dB      0  -37dB  -37dB  -25dB  -19dB  -18dB  -17dB -16.5dB -16dB  -16dB  -16dB  -16dB  -16dB  -16dB  -16dB"
-  OUTPT_VOL="+2.3dB +2.3dB +2.3dB +1.6dB +0.9dB  +0.7dB +0.5dB +0.6dB +0.7dB +0.9dB +0.9dB +0.9dB +1.1dB +1.1dB +1.1dB +1.2dB"
+  #########      v1     v2     v3     v4     v5     v6     v7     v8     v9    v10    v11    v12    v13    v14    v15    v16    v17    v18
+  #HPASS_VOL=" -24dB      0  -37dB  -37dB  -25dB  -19dB  -18dB  -17dB -16.5dB -16dB  -16dB  -16dB  -16dB  -16dB  -16dB  -16dB  -16dB  -16dB"
+  #OUTPT_VOL="+2.3dB +2.3dB +2.3dB +1.6dB +0.9dB  +0.7dB +0.5dB +0.6dB +0.7dB +0.9dB +0.9dB +0.9dB +1.1dB +1.1dB +1.1dB +1.2dB +1.2dB +1.2dB"
+
+  # V7
+  #########      v1     v2     v3     v4     v5     v6     v7     v8     v9    v10    v11    v12    v13    v14    v15    v16    v17    v18    v19    v20
+  HPASS_VOL=" -24dB      0  -37dB  -37dB  -25dB  -18dB  -21dB  -14dB -16.5dB -20dB  -11dB  -17dB  -15dB  -17dB  -15dB  -16dB  -16dB  -16dB  -16dB  -16dB"
+  OUTPT_VOL="+2.3dB +2.4dB +2.3dB +1.6dB +0.9dB  +0.7dB +0.5dB +0.6dB +0.7dB +0.9dB +0.9dB +0.9dB +1.1dB +1.1dB +1.1dB +1.2dB +1.2dB +1.2dB +1.2dB +1.2dB"
 
   H_VOL=`echo $VEL $HPASS_VOL | awk '{ split($0,ARR," "); print ARR[1 + ARR[1]]; }'`
   O_VOL=`echo $VEL $OUTPT_VOL | awk '{ split($0,ARR," "); print ARR[1 + ARR[1]]; }'`
 
-  #########      v1     v2     v3     v4     v5      v6     v7     v8     v9    v10    v11    v12    v13    v14    v15    v16
-  EQUAL_GIN="     0      0      0      0      0       0      0      0      0      0      0   +3.0   -1.5      0      0      0"
+  #########      v1     v2     v3     v4     v5      v6     v7     v8     v9    v10    v11    v12    v13    v14    v15    v16    v17    v18    v19    v20
+  EQUAL_GIN="     0      0      0      0      0       0      0      0      0      0      0   +3.0   -1.5      0      0      0      0     0      0     0"
+
+  # 2026.11.25: adjusted layer 2
+  EQUAL_GIN="     0   -6.0      0      0      0       0      0      0      0      0      0   +3.0   -1.5      0      0      0      0     0      0     0"
+
   E_GIN=`echo $VEL $EQUAL_GIN | awk '{ split($0,ARR," "); print ARR[1 + ARR[1]]; }'`
 
   # Adjust high-freq.
-  GAIN6000="-10"
+  #GAIN6000="-10"
+  # V7
+  GAIN6000="-1"
+  # 2026.12.8
+  GAIN6000="0"
 
   rm -f _tmp_sub_seek.wav _tmp_sub_0.wav _tmp_sub_1.wav _tmp_sub_2.wav _tmp_sub_3.wav _tmp_sub_4.wav $OUT_FILE
   ###LOG###
@@ -219,8 +254,8 @@ elif [ "$KEY" = "C3" ]; then
   # Note: $IN_FILE/$OUT_FILE of "A2" is transformed into "C3" in the main script.
 
   # Seek (start@0.010 for A2)
-  #            v1    v2    v3    v4    v5    v6    v7    v8    v9   v10   v11   v12   v13   v14   v15   v16
-  SEEK_ALL="0.008 0.002 0.005 0.003 0.005 0.007 0.006 0.006 0.007 0.007 0.007 0.006 0.006 0.008 0.006 0.010"
+  #            v1    v2    v3    v4    v5    v6    v7    v8    v9   v10   v11   v12   v13   v14   v15   v16   v17   v18   v19   v20
+  SEEK_ALL="0.008 0.002 0.005 0.003 0.005 0.007 0.006 0.006 0.007 0.007 0.007 0.006 0.006 0.008 0.006 0.010 0.010 0.010 0.010 0.010"
 
   SEEK=`echo $VEL $SEEK_ALL | awk '{ split($0,ARR," "); printf("%g\n",(110.0/130.813) * ARR[1+$1] - 0.001); }'`
 
@@ -230,13 +265,28 @@ elif [ "$KEY" = "C3" ]; then
   ##INPUT_VOL=" +1.6   +3.1   +2.1   +0.2   -0.1   +0.4   +1.0   +1.9   +1.1   -0.4   -0.7   -0.4   -1.7   -0.9   -2.5   -2.4"
 
   # V5.2
-  #########      v1     v2     v3     v4     v5     v6     v7     v8     v9    v10    v11    v12    v13    v14    v15    v16
-  HPASS_VOL="     0      0      0      0      0      0      0      0      0      0      0     0      0      0      0      0"
-  INPUT_VOL="  +1.6   +3.1   +2.1   +0.2   -0.1   +0.4   +1.0    +1.9   +1.1   -0.3   -0.5   -0.2   -1.4   -0.6   -2.1   -2.0"
+  #########      v1     v2     v3     v4     v5     v6     v7     v8     v9    v10    v11    v12    v13    v14    v15    v16    v17     v18
+  #HPASS_VOL="     0      0      0      0      0      0      0      0      0      0      0     0      0      0      0      0      0      0"
+  #INPUT_VOL="  +1.6   +3.1   +2.1   +0.2   -0.1   +0.4   +1.0    +1.9   +1.1   -0.3   -0.5   -0.2   -1.4   -0.6   -2.1   -2.0   -2.0   -2.0"
 
-  #########      v1     v2     v3     v4     v5     v6     v7     v8     v9    v10    v11    v12    v13    v14    v15    v16
-  EQUAL_GIN="  -3.0   -3.0   -5.0   -5.0   -4.0   -2.0   -2.0      0      0      0      0   +3.0   -1.5      0      0      0"
-  E_GIN=`echo $VEL $EQUAL_GIN | awk '{ split($0,ARR," "); print ARR[1 + ARR[1]]; }'`
+  # V7
+  #########      v1     v2     v3     v4     v5     v6     v7     v8     v9    v10    v11    v12    v13    v14    v15    v16    v17    v18   v19   v20
+  HPASS_VOL="     0      0      0      0      0      0      0      0      0      0      0     0      0      0      0      0      0     0     0     0"
+  INPUT_VOL="  +1.6   +3.1   +2.1   +0.2   -0.1   +0.4   +1.0    +1.9   +1.1   -0.3   -0.5   -0.2   -1.4   -0.6   -2.1   -2.0   -2.0  -2.0  -2.0  -2.0"
+
+  #########      v1     v2     v3     v4     v5     v6     v7     v8     v9    v10    v11    v12    v13    v14    v15    v16    v17    v18    v19    v20
+  # appended V7.0
+  EQUAL_GIN_BASE="+2.0"
+  # 2026.12.9
+  EQUAL_GIN_BASE="+1.0"
+
+  #
+  EQUAL_GIN="  -3.0   -8.0   -4.0   -5.0   -4.0   -2.0   -2.0      0      0      0      0   +3.0   -1.5      0      0      0      0     0      0     0"
+
+  # 2026.11.25: Adjustments for pedal resonance
+  EQUAL_GIN="  -5.0  -14.0   -4.0   -5.0   -4.0   -2.0   -2.0      0      0      0      0   +3.0   -1.5      0      0      0      0     0      0     0"
+
+  E_GIN=`echo $VEL $EQUAL_GIN_BASE $EQUAL_GIN | awk '{ split($0,ARR," "); printf("%g\n",ARR[2] + ARR[2 + ARR[1]]); }'`
 
   H_VOL=`echo $VEL $HPASS_VOL | awk '{ split($0,ARR," "); print ARR[1 + ARR[1]]; }'`
 
@@ -257,10 +307,29 @@ elif [ "$KEY" = "C3" ]; then
   GAIN990="+0"
   GAIN1100="+0"
 
-  # Adjust high-freq.
-  GAIN6000="-10"
+  # V7.0
+  GAIN110="+3"
+  GAIN220="+2"
+  GAIN330="+1"
+  GAIN440="+4"
+  GAIN550="+2"
+  GAIN660="-4"
+  GAIN770="+1"
+  GAIN990="+2"
+  GAIN1100="+2"
 
-  EQ_BASE="equalizer=f=110.0:t=h:w=11:g=${GAIN110}:r=f32,equalizer=f=220:t=h:w=22:g=${GAIN220}:r=f32,equalizer=f=330.0:t=h:w=33:g=${GAIN330}:r=f32,equalizer=f=440.0:t=h:w=44:g=${GAIN440}:r=f32,equalizer=f=550.0:t=h:w=55:g=${GAIN550}:r=f32,equalizer=f=660.0:t=h:w=66:g=${GAIN660}:r=f32,equalizer=f=770.0:t=h:w=77:g=${GAIN770}:r=f32,equalizer=f=990.0:t=h:w=99:g=${GAIN990}:r=f32,equalizer=f=1100.0:t=h:w=110:g=${GAIN1100}:r=f32,equalizer=f=6000.0:t=h:w=6000:g=${GAIN6000}:r=f32,equalizer=f=2431:t=h:w=20:g=-20:r=f32,equalizer=f=2655:t=h:w=20:g=-20:r=f32"
+
+  # Adjust high-freq.
+  #GAIN6000="-10"
+  # V7
+  #GAIN6000="-2.5"
+
+  #########        v1     v2     v3     v4     v5     v6     v7     v8     v9    v10    v11   v12   v13   v14   v15   v16   v17   v18   v19   v20
+  G6000_LIST="   -3.0   -3.0   -3.0   -3.0   -3.0   -3.0   -3.0   -3.0   -3.0   -3.0   -2.5  -2.5  -2.5  -2.0  -2.0  -2.0  -1.5  -1.5  -1.5  -1.5"
+
+  GAIN6000=`echo $VEL $G6000_LIST | awk '{ split($0,ARR," "); print ARR[1 + ARR[1]]; }'`
+
+  EQ_BASE="equalizer=f=110.0:t=h:w=11:g=${GAIN110}:r=f32,equalizer=f=220:t=h:w=22:g=${GAIN220}:r=f32,equalizer=f=330.0:t=h:w=33:g=${GAIN330}:r=f32,equalizer=f=440.0:t=h:w=44:g=${GAIN440}:r=f32,equalizer=f=550.0:t=h:w=55:g=${GAIN550}:r=f32,equalizer=f=660.0:t=h:w=66:g=${GAIN660}:r=f32,equalizer=f=771.0:t=h:w=77:g=${GAIN770}:r=f32,equalizer=f=992.0:t=h:w=99:g=${GAIN990}:r=f32,equalizer=f=1104.0:t=h:w=110:g=${GAIN1100}:r=f32,equalizer=f=6000.0:t=h:w=6000:g=${GAIN6000}:r=f32,equalizer=f=2431:t=h:w=20:g=-20:r=f32,equalizer=f=2655:t=h:w=20:g=-20:r=f32"
 
   rm -f _tmp_sub_seek.wav _tmp_sub_0.wav _tmp_sub_1.wav _tmp_sub_2.wav _tmp_sub_3.wav _tmp_sub_4.wav $OUT_FILE
 
@@ -285,6 +354,7 @@ elif [ "$KEY" = "C3" ]; then
     # Eliminate strange noises after t=?[s]
     EQ_ARG="${EQ_ARG},afade=t=out:st=14.2:d=1.5"
   fi
+
   ###LOG###
   echo FFMPEG -i _tmp_sub_2.wav -af $EQ_ARG -c:a pcm_f32le _tmp_sub_3.wav >> $FFMPEG_SP_LOG_FILE
   #########
@@ -373,6 +443,8 @@ elif [ "$KEY" = "F#3" ]; then
   ##F_FACTOR_EFF=1.0
   # V5.2
   F_FACTOR_EFF=0.5
+  # 2026.12.9
+  F_FACTOR_EFF=0.6
 
   F_F=`echo $VEL $F_FACTOR_EFF $F_FACTOR | awk '{ split($0,ARR," "); print ARR[2] * ARR[2 + ARR[1]]; }'`
 
@@ -422,7 +494,8 @@ elif [ "$KEY" = "A3" ]; then
 
   # Reduce Atack ziiiiin sound
   EQ_STR4="equalizer=f=4586:t=h:w=45:g=-12:r=f32,equalizer=f=5226:t=h:w=100:g=-16:r=f32"
-  #EQ_STR4="equalizer=f=4586:t=h:w=45:g=-4:r=f32,equalizer=f=5226:t=h:w=100:g=-8:r=f32"
+  # decay
+  EQ_STR5="equalizer=f=4586:t=h:w=45:g=-5:r=f32,equalizer=f=5226:t=h:w=100:g=-7:r=f32"
 
   #
 
@@ -448,7 +521,7 @@ elif [ "$KEY" = "A3" ]; then
 
   # Mid Part
   rm -f _tmp_sub_0.wav _tmp_sub_1.wav $OUT_FILE
-  "$FFMPEG" -i $IN_FILE -af ${EQ_STR},${EQ_STR2},afade=t=in:st=0:d=${D_FADE2} -c:a pcm_f32le _tmp_sub_0.wav
+  "$FFMPEG" -i $IN_FILE -af ${EQ_STR5},${EQ_STR},${EQ_STR2},afade=t=in:st=0:d=${D_FADE2} -c:a pcm_f32le _tmp_sub_0.wav
   "$FFMPEG" -i _tmp_sub_2.wav -af ${EQ_STR},${EQ_STR2},afade=t=out:st=0:d=${D_FADE2} -c:a pcm_f32le _tmp_sub_1.wav
   "$FFMPEG" -i _tmp_sub_0.wav -i _tmp_sub_1.wav -filter_complex "amix=normalize=0" -c:a pcm_f32le $OUT_FILE
 
@@ -518,6 +591,113 @@ elif [ "$KEY" = "C4" ]; then
 
   ############################################################################
 
+elif [ "$KEY" = "A4" ]; then
+
+  ############################################################################
+
+
+  V_069_A4="    1    2    3    4    5    6    7    8    9   10   11   12   13   14   15   16"
+  P_069_A4="-283 -269 -229 -230 -208 -248 -343 -281 -224 -300 -266 -356 -242 -163 -301 -229"
+
+  POS=`echo $VEL $P_069_A4 | awk '{ split($0,ARR," "); print ARR[1 + ARR[1]]; }'`
+  SEEK_OPT=`get_ffmpeg_seek_opt $POS`
+
+  rm -f $OUT_FILE
+
+  rm -f _tmp_sub_2.wav
+  "$FFMPEG" -i $IN_FILE -af ${SEEK_OPT} -c:a pcm_f32le _tmp_sub_2.wav
+
+  #########
+  # Adj for @881Hz  first
+  ST_FADE=0.15
+  D_FADE=0.75
+  rm -f _tmp_sub_0.wav _tmp_sub_1.wav
+  "$FFMPEG" -i _tmp_sub_2.wav -af equalizer=f=881:t=h:w=88:g=+0.0:r=f32,afade=t=out:st=${ST_FADE}:d=${D_FADE} -c:a pcm_f32le _tmp_sub_0.wav
+  "$FFMPEG" -i _tmp_sub_2.wav -af equalizer=f=881:t=h:w=88:g=-12.0:r=f32,afade=t=in:st=${ST_FADE}:d=${D_FADE} -c:a pcm_f32le _tmp_sub_1.wav
+  rm -f _tmp_sub_2.wav
+  "$FFMPEG" -i _tmp_sub_0.wav -i _tmp_sub_1.wav -filter_complex "amix=normalize=0" -c:a pcm_f32le _tmp_sub_2.wav
+
+  # Adj for @881Hz  after 0.85s
+  ST_FADE=0.85
+  D_FADE=0.4
+  rm -f _tmp_sub_0.wav _tmp_sub_1.wav
+  "$FFMPEG" -i _tmp_sub_2.wav -af equalizer=f=881:t=h:w=88:g=+0.0:r=f32,afade=t=out:st=${ST_FADE}:d=${D_FADE} -c:a pcm_f32le _tmp_sub_0.wav
+  "$FFMPEG" -i _tmp_sub_2.wav -af equalizer=f=881:t=h:w=88:g=+6.0:r=f32,afade=t=in:st=${ST_FADE}:d=${D_FADE} -c:a pcm_f32le _tmp_sub_1.wav
+  rm -f _tmp_sub_2.wav
+  "$FFMPEG" -i _tmp_sub_0.wav -i _tmp_sub_1.wav -filter_complex "amix=normalize=0" -c:a pcm_f32le _tmp_sub_2.wav
+
+  ST_FADE=2.4
+  D_FADE=1.0
+  rm -f _tmp_sub_0.wav _tmp_sub_1.wav
+  "$FFMPEG" -i _tmp_sub_2.wav -af equalizer=f=881:t=h:w=88:g=+0.0:r=f32,afade=t=out:st=${ST_FADE}:d=${D_FADE} -c:a pcm_f32le _tmp_sub_0.wav
+  "$FFMPEG" -i _tmp_sub_2.wav -af equalizer=f=881:t=h:w=88:g=+3.0:r=f32,afade=t=in:st=${ST_FADE}:d=${D_FADE} -c:a pcm_f32le _tmp_sub_1.wav
+  rm -f _tmp_sub_2.wav
+  "$FFMPEG" -i _tmp_sub_0.wav -i _tmp_sub_1.wav -filter_complex "amix=normalize=0" -c:a pcm_f32le _tmp_sub_2.wav
+
+  # Adj for @1323Hz
+  ST_FADE=0.25
+  D_FADE=0.5
+  rm -f _tmp_sub_0.wav _tmp_sub_1.wav
+  "$FFMPEG" -i _tmp_sub_2.wav -af equalizer=f=1323:t=h:w=66:g=+0.0:r=f32,afade=t=out:st=${ST_FADE}:d=${D_FADE} -c:a pcm_f32le _tmp_sub_0.wav
+  "$FFMPEG" -i _tmp_sub_2.wav -af equalizer=f=1323:t=h:w=66:g=-6.0:r=f32,afade=t=in:st=${ST_FADE}:d=${D_FADE} -c:a pcm_f32le _tmp_sub_1.wav
+  rm -f _tmp_sub_2.wav
+  "$FFMPEG" -i _tmp_sub_0.wav -i _tmp_sub_1.wav -filter_complex "amix=normalize=0" -c:a pcm_f32le _tmp_sub_2.wav
+
+  ST_FADE=2.5
+  D_FADE=1.0
+  rm -f _tmp_sub_0.wav _tmp_sub_1.wav
+  "$FFMPEG" -i _tmp_sub_2.wav -af equalizer=f=1323:t=h:w=66:g=+0.0:r=f32,afade=t=out:st=${ST_FADE}:d=${D_FADE} -c:a pcm_f32le _tmp_sub_0.wav
+  "$FFMPEG" -i _tmp_sub_2.wav -af equalizer=f=1323:t=h:w=66:g=+9.0:r=f32,afade=t=in:st=${ST_FADE}:d=${D_FADE} -c:a pcm_f32le _tmp_sub_1.wav
+  rm -f _tmp_sub_2.wav
+  "$FFMPEG" -i _tmp_sub_0.wav -i _tmp_sub_1.wav -filter_complex "amix=normalize=0" -c:a pcm_f32le _tmp_sub_2.wav
+
+  # Adj for @3594Hz  after 0.35s, 0.65s
+  ST_FADE=0.45
+  D_FADE=0.1
+  rm -f _tmp_sub_0.wav _tmp_sub_1.wav
+  "$FFMPEG" -i _tmp_sub_2.wav -af equalizer=f=3594:t=h:w=180:g=+0.0:r=f32,afade=t=out:st=${ST_FADE}:d=${D_FADE} -c:a pcm_f32le _tmp_sub_0.wav
+  "$FFMPEG" -i _tmp_sub_2.wav -af equalizer=f=3594:t=h:w=180:g=-9:r=f32,afade=t=in:st=${ST_FADE}:d=${D_FADE} -c:a pcm_f32le _tmp_sub_1.wav
+  rm -f _tmp_sub_2.wav
+  "$FFMPEG" -i _tmp_sub_0.wav -i _tmp_sub_1.wav -filter_complex "amix=normalize=0" -c:a pcm_f32le _tmp_sub_2.wav
+
+  #ST_FADE=0.55
+  #D_FADE=0.1
+  #rm -f _tmp_sub_0.wav _tmp_sub_1.wav
+  #"$FFMPEG" -i _tmp_sub_2.wav -af equalizer=f=3594:t=h:w=180:g=+0.0:r=f32,afade=t=out:st=${ST_FADE}:d=${D_FADE} -c:a pcm_f32le _tmp_sub_0.wav
+  #"$FFMPEG" -i _tmp_sub_2.wav -af equalizer=f=3594:t=h:w=180:g=+0:r=f32,afade=t=in:st=${ST_FADE}:d=${D_FADE} -c:a pcm_f32le _tmp_sub_1.wav
+  #rm -f _tmp_sub_2.wav
+  #"$FFMPEG" -i _tmp_sub_0.wav -i _tmp_sub_1.wav -filter_complex "amix=normalize=0" -c:a pcm_f32le _tmp_sub_2.wav
+
+  ST_FADE=0.68
+  D_FADE=0.15
+  rm -f _tmp_sub_0.wav _tmp_sub_1.wav
+  "$FFMPEG" -i _tmp_sub_2.wav -af equalizer=f=3594:t=h:w=180:g=+0.0:r=f32,afade=t=out:st=${ST_FADE}:d=${D_FADE} -c:a pcm_f32le _tmp_sub_0.wav
+  "$FFMPEG" -i _tmp_sub_2.wav -af equalizer=f=3594:t=h:w=180:g=-12:r=f32,afade=t=in:st=${ST_FADE}:d=${D_FADE} -c:a pcm_f32le _tmp_sub_1.wav
+  rm -f _tmp_sub_2.wav
+  "$FFMPEG" -i _tmp_sub_0.wav -i _tmp_sub_1.wav -filter_complex "amix=normalize=0" -c:a pcm_f32le _tmp_sub_2.wav
+
+  ST_FADE=0.85
+  D_FADE=0.20
+  rm -f _tmp_sub_0.wav _tmp_sub_1.wav
+  "$FFMPEG" -i _tmp_sub_2.wav -af equalizer=f=3594:t=h:w=180:g=+0.0:r=f32,afade=t=out:st=${ST_FADE}:d=${D_FADE} -c:a pcm_f32le _tmp_sub_0.wav
+  "$FFMPEG" -i _tmp_sub_2.wav -af equalizer=f=3594:t=h:w=180:g=+12:r=f32,afade=t=in:st=${ST_FADE}:d=${D_FADE} -c:a pcm_f32le _tmp_sub_1.wav
+  rm -f _tmp_sub_2.wav
+  "$FFMPEG" -i _tmp_sub_0.wav -i _tmp_sub_1.wav -filter_complex "amix=normalize=0" -c:a pcm_f32le _tmp_sub_2.wav
+
+  # Adjust envelope
+  ST_FADE=0.0
+  D_FADE=0.5
+  rm -f _tmp_sub_0.wav _tmp_sub_1.wav
+  "$FFMPEG" -i _tmp_sub_2.wav -af afade=t=out:st=${ST_FADE}:d=${D_FADE} -c:a pcm_f32le _tmp_sub_0.wav
+  "$FFMPEG" -i _tmp_sub_2.wav -af volume=+3.0dB,equalizer=f=5000:t=h:w=5500:g=-3.0:r=f32,afade=t=in:st=${ST_FADE}:d=${D_FADE} -c:a pcm_f32le _tmp_sub_1.wav
+  rm -f _tmp_sub_2.wav
+  "$FFMPEG" -i _tmp_sub_0.wav -i _tmp_sub_1.wav -filter_complex "amix=normalize=0" -c:a pcm_f32le _tmp_sub_2.wav
+
+  cp -p _tmp_sub_2.wav $OUT_FILE
+
+
+  ############################################################################
+
 elif [ "$KEY" = "F#5" ]; then
 
   ############################################################################
@@ -561,7 +741,7 @@ elif [ "$KEY" = "C6" ]; then
   # Reduce strike and adjust the balance between the fundamental/overtone
 
   #########          v1            v2            v3            v4            v5            v6            v7            v8
-  EQ_GIN="11,-3,6,10,4,5 10,-4,5,2,6,4 10,-4,5,1,2,4 10,-4,5,3,1,4  9,-5,4,3,3,3  9,-4,5,4,5,4  9,-5,4,1,5,3  8,-5,4,1,5,3"
+  EQ_GIN="11,-3,6,10,4,5 10,-4,5,2,6,4 10,-4,5,1,2,4 10,-4,4,3,1,4  9,-5,3,3,3,3  9,-2,4,4,5,4  9,-5,5,1,5,3  8,-1,6,2,5,3"
   E_GIN=`echo $VEL $EQ_GIN | awk '{ split($0,ARR," "); print ARR[1 + ARR[1]]; }'`
   if [ "$E_GIN" = "" ]; then
     # DEFAULT

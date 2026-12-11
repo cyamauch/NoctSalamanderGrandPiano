@@ -9,7 +9,7 @@ fi
 
 SEC=$1
 
-DIR=../../AccurateSalamanderGrandPianoV6.2_48khz24bit/48khz24bit/
+DIR=../../AccurateSalamanderGrandPianoV6.3_48khz24bit/48khz24bit/
 
 echo "Note: Directory is $DIR"
 
@@ -22,8 +22,9 @@ for i in $LAYER_LIST ; do
   echo "Measuring velocity: ${i}"
 
   LIST=`ls $DIR | grep '[0-1][0-9][0-9]_[^_v]*'"v${i}"'[.]wav' | awk '{printf("%s/%s\n","'${DIR}'",$1);}'`
-  #LIST=`ls $DIR | grep '[0][23][0-9]_[^_v]*'"v${i}"'[.]wav' | awk '{printf("%s/%s\n","'${DIR}'",$1);}'`
-  #LIST=`ls $DIR | grep '[0][3456][0-9]_[^_v]*'"v${i}"'[.]wav' | awk '{printf("%s/%s\n","'${DIR}'",$1);}'`
+
+  #LIST=`ls $DIR | grep '[0][345][0-9]_[^_v]*'"v${i}"'[.]wav' | awk '{printf("%s/%s\n","'${DIR}'",$1);}'`
+  #LIST=`ls $DIR | grep '[0][678][0-9]_[^_v]*'"v${i}"'[.]wav' | awk '{printf("%s/%s\n","'${DIR}'",$1);}'`
   #LIST=`ls $DIR | grep '[01][06789][0-9]_[^_v]*'"v${i}"'[.]wav' | awk '{printf("%s/%s\n","'${DIR}'",$1);}'`
   #LIST=`ls $DIR | grep '[01][0789][0-9]_[^_v]*'"v${i}"'[.]wav' | awk '{printf("%s/%s\n","'${DIR}'",$1);}'`
   #LIST=`ls $DIR | grep '[0][789][0-9]_[^_v]*'"v${i}"'[.]wav' | awk '{printf("%s/%s\n","'${DIR}'",$1);}'`

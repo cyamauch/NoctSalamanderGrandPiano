@@ -14,13 +14,14 @@
 ## F#1    equalizer=f=1210:t=h:w=8:g=-40:r=f32,equalizer=f=1830:t=h:w=8:g=-40:r=f32,equalizer=f=1400:t=h:w=1400:g=+14:r=f32,equalizer=f=46:t=h:w=40:g=-8:r=f32,equalizer=f=200:t=h:w=200:g=+6,volume=-3.8dB
 
 # Adjustment overtone
+# Disabled at V7.0
 #D#1v2   equalizer=f=700.0:t=h:w=700.0:g=+1.0:r=f32
-D#1v3   equalizer=f=700.0:t=h:w=700.0:g=+2.5:r=f32
-D#1v4   equalizer=f=700.0:t=h:w=700.0:g=+3.0:r=f32
-D#1v5   equalizer=f=700.0:t=h:w=700.0:g=+2.0:r=f32
-D#1v6   equalizer=f=700.0:t=h:w=700.0:g=+1.0:r=f32
-D#1v7   equalizer=f=700.0:t=h:w=700.0:g=+1.0:r=f32
-D#1v8   equalizer=f=700.0:t=h:w=700.0:g=+0.5:r=f32
+#D#1v3   equalizer=f=700.0:t=h:w=700.0:g=+2.5:r=f32
+#D#1v4   equalizer=f=700.0:t=h:w=700.0:g=+3.0:r=f32
+#D#1v5   equalizer=f=700.0:t=h:w=700.0:g=+2.0:r=f32
+#D#1v6   equalizer=f=700.0:t=h:w=700.0:g=+1.0:r=f32
+#D#1v7   equalizer=f=700.0:t=h:w=700.0:g=+1.0:r=f32
+#D#1v8   equalizer=f=700.0:t=h:w=700.0:g=+0.5:r=f32
 
 ## Note: This process was moved into mk_special.sh.
 ##A2v12   equalizer=f=3000.0:t=h:w=3000.0:g=+3.0:r=f32
@@ -108,11 +109,21 @@ F#4  volume=-0.5dB,equalizer=f=369.994:t=h:w=30.0:g=+1.5:r=f32,equalizer=f=623:t
 # Remove non-overtone frequency components
 A4   equalizer=f=4890:t=h:w=50:g=-20.0:r=f32,equalizer=f=5800:t=h:w=50:g=-40.0:r=f32,equalizer=f=6720:t=h:w=50:g=-20.0:r=f32
 
+# 2026.12.5: remove "pon" sound at attack, but it is not noticeable...
+##A4   equalizer=f=800:t=h:w=80:g=-24.0:r=f32
+
+# 2026.12.5: Attack adj. and boost 2nd overtone
+#A4   volume=-3.35dB,equalizer=f=441:t=h:w=20:g=+3.0:r=f32,equalizer=f=881:t=h:w=40:g=+7.0:r=f32,equalizer=f=1323:t=h:w=66:g=+3.0:r=f32,equalizer=f=1770:t=h:w=88:g=+6.0:r=f32,equalizer=f=2217:t=h:w=110:g=+3.0:r=f32,equalizer=f=2671:t=h:w=133:g=+3.0:r=f32,equalizer=f=3130:t=h:w=156:g=+9.0:r=f32,equalizer=f=3594:t=h:w=180:g=+3.0:r=f32
+#A4   volume=-1.35dB,equalizer=f=441:t=h:w=20:g=+1.0:r=f32,equalizer=f=881:t=h:w=40:g=+4.0:r=f32,equalizer=f=1323:t=h:w=66:g=+1.0:r=f32,equalizer=f=1770:t=h:w=88:g=+3.0:r=f32,equalizer=f=2217:t=h:w=110:g=+1.0:r=f32,equalizer=f=2671:t=h:w=133:g=+1.0:r=f32,equalizer=f=3130:t=h:w=156:g=+6.0:r=f32,equalizer=f=3594:t=h:w=180:g=+1.0:r=f32
+
+
 # Adjust overtone (A7) to keep continuity
 A4   equalizer=f=3129:t=h:w=60:g=-3:r=f32,equalizer=f=3594:t=h:w=70:g=-3:r=f32
 
 # Boost weakening component (high-freq.)
-A4   equalizer=f=4061:t=h:w=40:g=+6:r=f32,equalizer=f=5024:t=h:w=50:g=+12:r=f32
+##A4   equalizer=f=4061:t=h:w=40:g=+6:r=f32,equalizer=f=5024:t=h:w=50:g=+12:r=f32
+# 2026.12.8
+A4   equalizer=f=4061:t=h:w=40:g=+4.4:r=f32,equalizer=f=5024:t=h:w=50:g=+8.8:r=f32
 
 # Remove non-overtone frequency components
 C5   equalizer=f=6930:t=h:w=69.0:g=-20.0:r=f32
@@ -288,12 +299,72 @@ A7  equalizer=f=7175:t=h:w=150.0:g=+6:r=f32
 #
 
 A0v2   equalizer=f=800:t=h:w=1600.0:g=-1.5:r=f32
-C1v2   equalizer=f=800:t=h:w=1600.0:g=-4.5:r=f32,equalizer=f=3000:t=h:w=6000.0:g=-3.0:r=f32
+C1v2   equalizer=f=800:t=h:w=1600.0:g=-4.5:r=f32
 D#1v2  equalizer=f=800:t=h:w=1600.0:g=-3.0:r=f32
 A1v2   equalizer=f=800:t=h:w=1600.0:g=-0.6:r=f32
 C2v2   equalizer=f=1000:t=h:w=2000.0:g=-2.5:r=f32
 C2v3   equalizer=f=1000:t=h:w=2000.0:g=-0.5:r=f32
 
-D#2v2  equalizer=f=3000:t=h:w=6000.0:g=-3.0:r=f32
-D#2v3  equalizer=f=3000:t=h:w=6000.0:g=+2.0:r=f32
+
+#
+# V7 backport
+#
+
+A0v14  equalizer=f=3000:t=h:w=6000:g=+1.2:r=f32
+A0v15  equalizer=f=3000:t=h:w=6000:g=+0.6:r=f32
+
+C1v2  equalizer=f=3000:t=h:w=6000.0:g=-3.0:r=f32
+C1v4  equalizer=f=3000:t=h:w=6000:g=-3.0:r=f32
+C1v5  equalizer=f=3000:t=h:w=6000:g=-1.8:r=f32
+C1v6  equalizer=f=3000:t=h:w=6000:g=-0.9:r=f32
+C1v8  equalizer=f=3000:t=h:w=6000:g=-0.9:r=f32
+C1v9  equalizer=f=3000:t=h:w=6000:g=-1.5:r=f32
+C1v10  equalizer=f=3000:t=h:w=6000:g=+0.3:r=f32
+C1v11  equalizer=f=3000:t=h:w=6000:g=+0.6:r=f32
+C1v15  equalizer=f=3000:t=h:w=6000:g=+0.3:r=f32
+
+D#1v3  equalizer=f=3000:t=h:w=6000:g=+9.3:r=f32
+D#1v4  equalizer=f=3000:t=h:w=6000:g=+6.6:r=f32
+D#1v5  equalizer=f=3000:t=h:w=6000:g=+3.9:r=f32
+D#1v6  equalizer=f=3000:t=h:w=6000:g=+4.8:r=f32
+D#1v7  equalizer=f=3000:t=h:w=6000:g=+0.9:r=f32
+D#1v9   equalizer=f=3000:t=h:w=6000:g=-1.5:r=f32
+D#1v10  equalizer=f=3000:t=h:w=6000:g=-0.9:r=f32
+D#1v11  equalizer=f=3000:t=h:w=6000:g=+0.6:r=f32
+D#1v12  equalizer=f=3000:t=h:w=6000:g=-0.3:r=f32
+
+F#1v6  equalizer=f=3000:t=h:w=6000:g=+3.0:r=f32
+F#1v7  equalizer=f=3000:t=h:w=6000:g=-0.6:r=f32
+F#1v8  equalizer=f=3000:t=h:w=6000:g=-0.6:r=f32
+F#1v9  equalizer=f=3000:t=h:w=6000:g=+0.3:r=f32
+F#1v12  equalizer=f=3000:t=h:w=6000:g=+1.5:r=f32
+
+A1v6  equalizer=f=3000:t=h:w=6000:g=+3.0:r=f32
+A1v7  equalizer=f=3000:t=h:w=6000:g=-0.6:r=f32
+A1v8  equalizer=f=3000:t=h:w=6000:g=-0.6:r=f32
+A1v9  equalizer=f=3000:t=h:w=6000:g=+0.3:r=f32
+A1v12  equalizer=f=3000:t=h:w=6000:g=+1.5:r=f32
+
+C2v12  equalizer=f=3000:t=h:w=6000.0:g=+0.6:r=f32
+C2v13  equalizer=f=3000:t=h:w=6000.0:g=-0.3:r=f32
+C2v16  equalizer=f=3000:t=h:w=6000.0:g=+0.9:r=f32
+
+D#2v2  equalizer=f=3000:t=h:w=6000.0:g=-9.0:r=f32
+D#2v3  equalizer=f=3000:t=h:w=6000.0:g=+6.0:r=f32
+D#2v6  equalizer=f=3000:t=h:w=6000.0:g=-0.9:r=f32
+D#2v7  equalizer=f=3000:t=h:w=6000.0:g=-0.6:r=f32
+D#2v8  equalizer=f=3000:t=h:w=6000.0:g=+0.6:r=f32
+D#2v9  equalizer=f=3000:t=h:w=6000.0:g=-0.3:r=f32
+D#2v13  equalizer=f=3000:t=h:w=6000.0:g=-0.6:r=f32
+D#2v14  equalizer=f=3000:t=h:w=6000.0:g=-0.3:r=f32
+D#2v15  equalizer=f=3000:t=h:w=6000.0:g=+0.3:r=f32
+D#2v16  equalizer=f=3000:t=h:w=6000.0:g=+0.3:r=f32
+
+F#2v2  equalizer=f=3500:t=h:w=6000:g=-6.0:r=f32
+F#2v3  equalizer=f=3500:t=h:w=6000:g=-0.9:r=f32
+F#2v4  equalizer=f=3500:t=h:w=6000:g=-0.6:r=f32
+F#2v5  equalizer=f=3500:t=h:w=6000:g=-0.6:r=f32
+F#2v6  equalizer=f=3500:t=h:w=6000:g=-0.3:r=f32
+F#2v7  equalizer=f=3500:t=h:w=6000:g=-0.3:r=f32
+F#2v14  equalizer=f=3500:t=h:w=6000:g=-0.3:r=f32
 

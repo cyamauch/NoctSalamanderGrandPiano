@@ -28,10 +28,13 @@ hammers and strings was eliminated, and extensive restoration was performed to
 adjust the tone caused by the condition of the piano used for sampling 
 (deteriorated hammers, lack of tuning, etc.) and to correct fatal problems. 
 
-Version 6.2 resolves almost all problems found in the WAV and SFZ files of the 
+Version 6.2 resolved almost all problems found in the WAV and SFZ files of the 
 original Salamander Grand.  It also features significantly enhanced MIDI 
 control changes, allowing for full utilization of the recorded WAV samples
 ---including release and noise samples. 
+
+Version 6.3 is released to commemorate the 10th anniversary of "Salamander V3"
+and includes numerous significant improvements backported from Version 7. 
 
 The project offers the following four soundbanks:
 
@@ -138,6 +141,12 @@ Recommended values for "Pedal Resonance" (CC23) are provided below:
  - Twilight-Salamander: CC23=95 (-3dB)
  - Moonlight-Salamander: CC23=75 (-5dB)
  - Noct-Salamander: CC23=53 (-7dB)
+
+
+SFZ files in sfz_contrib/ directory are contributed by users; they feature 
+varying tuning and implementation details.  If you would like to customize 
+the SFZ files provided by this project to better suit your own preferences, 
+these files may serve as useful references.
 
 
 *** Technical info
@@ -472,6 +481,24 @@ V6.2e (Nov.12,2026)
   (Thanks to Cagkan C. Bircan <https://www.instagram.com/between_the_folds>)
 * Improved "Pseudo Pedal Resonance": enhanced volume continuity and extended 
   the supported range up to key 108 (covering all keys).
+V6.3 (Dec.9,2026)
+*** 10th anniversary of "Salamander V3" ***
+* Improvements backported from Version 7:
+ - Refined the continuity of overtones from A0 to A4.
+ - Refined the continuity of overtones and attacks from F#5 to F#6.
+ - Removed high-frequency noise present in the attack of D#6v10-v16.
+ - Improved the attack and decay of A3.
+ - Improved the attack and decay of A4.
+ - Minor improvements of overtone in the range of C7 and above.
+* Updates to SFZ files, backported from Version 7:
+ - Improved the implementation of "Sampled Release": 
+   Reduces unnaturalness when the same note is played repeatedly.
+ - Improved sample assignment for "Pseudo Pedal Resonance".
+ - Appended "ampeg_release_oncc72=2" to <master> section of "Pseudo Pedal 
+   Resonance".
+ - Appended the previously missing opcode "off_mode=time".
+ - Inserted "ampeg_attack=0.00[234]" for lower notes to prevent clicking noise
+   when using SFZ files in sfz_live/.
 
 
 *** Licence:

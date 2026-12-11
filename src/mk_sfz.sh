@@ -382,7 +382,7 @@ if [ "$DEST_SFZ_BASENAME" != "" ]; then
         printf("// Note: In the following description, a %cdetune%c effect (a typical effect used in synthesizers)\n",34,34); \
         printf("//       is implemented using a piano%cs %ctuning curve%c to create pseudo-resonance.\n",39,34,34); \
         printf("\n"); \
-        printf("<master> ampeg_attack=0.05 locc23=1\n"); \
+        printf("<master> ampeg_attack=0.05 locc23=1 ampeg_release_oncc72=2\n"); \
         printf("volume_oncc23=-12\n"); \
         printf("volume_curvecc23=2  // 1 to 0 (Linear); see https://sfzformat.com/headers/curve/\n"); \
         printf("// curve_index=12: half pedaling.\n"); \

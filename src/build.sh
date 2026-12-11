@@ -8,6 +8,8 @@
 #                                                     #
 #######################################################
 
+. ./functions.sh
+
 #### This script can be used under Cygwin Terminal. ####
 
 if [ "$VERSION5" = "" ]; then
@@ -380,7 +382,6 @@ for i in $LIST ; do
   EFF_RATIO_01=`echo $FREQ NONE NONE | awk '{ if ( $1 < '$FREQ_ZERO_1' ) { printf("%s\n",$2); } else { printf("%s\n",$3); } }' | tr ',' ' '`
   EFF_RATIO_23=`echo $FREQ NONE NONE | awk '{ if ( $1 < '$FREQ_ZERO_3' ) { printf("%s\n",$2); } else { printf("%s\n",$3); } }' | tr ',' ' '`
   #
-  #
   VOL_THIS_ALL=`echo "$VOL_FACTOR_TXT" | grep "^$N_ID" | \
     awk '{ split($0,ARR," "); idx=2; for(i=1;i<='$N_LAYERS';i++){ printf("%s ",ARR[idx]); if (idx<length(ARR)){idx++;} } printf("\n"); }'`
   SEEK_THIS_ALL=`echo "$PCM_SEEK_POS_SAMPLES" | grep "^$N_ID" | \
@@ -428,16 +429,16 @@ for i in $LIST ; do
   TUNE_BY_CENT_ALL=""
   FILTER_ASETRATE=""
   if [ "$FS_SRC" != "" ]; then
-    TUNE_BY_CENT_ALL=`echo "$TUNED_TXT" | grep "^ALL" | sed -e 's/^[^ ][^ ]*[ ][ ]*//'`
-    if [ "$TUNE_BY_CENT_ALL" = "" ] ; then
-      TUNE_BY_CENT_ALL=0
-    fi
-    TUNE_BY_CENT=`echo "$TUNED_TXT" | grep "^$KEY" | sed -e 's/^[^ ][^ ]*[ ][ ]*//'`
+    TUNE_BY_CENT_ALL=0
+    TUNE_BY_CENT=`get_wav_tune_param "$KEY" 2`
     if [ "$TUNE_BY_CENT" = "" ] ; then
       TUNE_BY_CENT=0
+    elif [ "$TUNE_BY_CENT" = "0" ] ; then
+      TUNE_BY_CENT=0.0
     fi
     if [ "$TUNE_BY_SCALE" != "0" -o "$TUNE_BY_CENT" != "0" -o "$TUNE_BY_CENT_ALL" != "0" ] ; then
-      FILTER_ASETRATE=`echo $FS_SRC $TUNE_BY_SCALE $TUNE_BY_CENT_ALL $TUNE_BY_CENT | awk '{printf("asetrate=%g,\n",($1) * 2.0^((100.0 * ($2) + (($3)+($4)))/1200.0));}'`
+      V=`get_asetrate_arg $FS_SRC $TUNE_BY_SCALE $TUNE_BY_CENT_ALL $TUNE_BY_CENT`
+      FILTER_ASETRATE="${V},"
     fi
   fi
   # Direct filtering args for ffmpeg
@@ -451,7 +452,8 @@ for i in $LIST ; do
   FILTER_DIRECT_LINE=`echo "$FILTER_DIRECT_TXT" | grep "^${KEY}v[0-9]"`
   #
   echo "GAIN_ROOT_1: $GAIN1_ROOT_THIS    GAIN_ROOT_2: $GAIN2_ROOT_THIS"
-  echo "GAIN_01: $GAIN01_THIS    GAIN_23: $GAIN23_THIS   TUNE: ${TUNE_BY_SCALE} + ((${TUNE_BY_CENT_ALL}) + (${TUNE_BY_CENT}))/100"
+  echo "GAIN_01: $GAIN01_THIS    GAIN_23: $GAIN23_THIS"
+  echo "TUNE: ${TUNE_BY_SCALE} + ((${TUNE_BY_CENT_ALL}) + (${TUNE_BY_CENT}))/100  [$FILTER_ASETRATE]"
   echo "EFF_RATIO_01: $EFF_RATIO_01"
   #
   for j in $LIST_VEL ; do
@@ -531,14 +533,15 @@ for i in $LIST ; do
         fi
       fi
       # Special code: Fix strange envelope, noise, etc.
-      if [ "$KEY" = "F#1" -o "$KEY" = "F#2" -o "$KEY" = "A2" -o "$KEY" = "C3" -o "$KEY" = "D#3" -o "$KEY" = "F#3" -o "$KEY" = "A3" -o "$KEY" = "C4" -o "$KEY" = "F#5" -o "$KEY" = "C6" -o "$KEY" = "D#6" ]; then
+      if [ "$KEY" = "F#1" -o "$KEY" = "F#2" -o "$KEY" = "A2" -o "$KEY" = "C3" -o "$KEY" = "D#3" -o "$KEY" = "F#3" -o "$KEY" = "A3" -o "$KEY" = "C4" -o "$KEY" = "A4" -o "$KEY" = "F#5" -o "$KEY" = "C6" -o "$KEY" = "D#6" ]; then
         rm -f tmp_pcm.wav
         sh mk_special.sh "$FFMPEG" $KEY $j "$IN_FILE" tmp_pcm.wav "$FFMPEG_SP_LOG_FILE" 2> /dev/null
         IN_FILE=tmp_pcm.wav
       fi
       #
       rm -f tmp1.wav tmp2.wav "$OUT_FILE"
-      SEEK_OPT=`echo ${SEEK_THIS} | awk '{ if (0 <= $1) { printf("atrim=start_sample=%d,\n",$1); } else { printf("adelay=%dS:all=1,\n",(-1)*$1); } }'`
+      V=`get_ffmpeg_seek_opt ${SEEK_THIS}`
+      SEEK_OPT="${V},"
       ARGS="-af ${SEEK_OPT}${FILTER_ASETRATE}${FILTER_DIRECT_KEY}${FILTER_DIRECT_ARG}${ARG_EQ_ROOT_1}${ARG_EQ_ROOT_2}${ARG_EQ_01}${ARG_EQ_23}volume=${VOL_THIS}dB -c:a pcm_f32le"
       ###LOG###
       echo FFMPEG -i "$IN_FILE" $ARGS tmp1.wav >> $FFMPEG_LOG_FILE

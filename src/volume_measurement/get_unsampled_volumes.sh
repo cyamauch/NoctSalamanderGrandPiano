@@ -17,7 +17,9 @@ if [ ! -x "$FFMPEG" ]; then
   exit 127
 fi
 
-DIR=../../AccurateSalamanderGrandPianoV6.2c_48khz24bit/48khz24bit/
+DIR=../../AccurateSalamanderGrandPianoV6.3_48khz24bit/48khz24bit/
+
+echo "Note: Directory is $DIR"
 
 
 #cat typical.sfz | grep 'sample=[^ ]*[01][0-9][0-9]_[^ ][^ ]*[.]wav' | sed -e 's/^[^\\][^\\]*[\\]//'

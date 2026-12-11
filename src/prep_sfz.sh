@@ -339,7 +339,16 @@ cat tmp4.sfz | awk '{ \
         fs1 = 48000.0 * 2.0^(trans1/12.0); \
         offset0 = OFFSET_SEC * fs0; \
         offset1 = (OFFSET_SEC - 0.001) * fs1; \
-        printf("<group> offset=%.0f group=%d // offset=%.0f-%.0f // key_group=%d [%s]\n",offset0-offset1,i,offset0,offset1,i,NOTE_NAMES[i]); \
+        if ( i <= 31 ) { \
+           str_atk = "ampeg_attack=0.004 "; \
+        } else if ( i <= 46 ) { \
+           str_atk = "ampeg_attack=0.003 "; \
+        } else if ( i <= 61 ) { \
+           str_atk = "ampeg_attack=0.002 "; \
+        } else { \
+           str_atk = ""; \
+        } \
+        printf("<group> offset=%.0f group=%d %s// offset=%.0f-%.0f // key_group=%d [%s]\n",offset0-offset1,i,str_atk,offset0,offset1,i,NOTE_NAMES[i]); \
         if ( SEL_VEL == "" ) { print LINES[i]; } \
         else { \
           split(LINES[i],ARR,"\n"); \
