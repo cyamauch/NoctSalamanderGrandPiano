@@ -373,14 +373,36 @@ cat tmp4.sfz | awk '{ \
   } \
 }' > tmp5.sfz
 
+# Expand tuned param
+
+cat tuned_sfz.txt | tr -d '\r' | awk '{ \
+  if ( NR==1 ) { ix=1; } \
+  if ( substr($1,1,1) != "#" ) { \
+    p0 = match($0, /[0-1][0-9][0-9]_[A-Z]/); \
+    if ( 0 < p0 ) { \
+      id = $1; \
+      gsub(/_.*/,"",id); \
+      if ( ix != 1 ) { printf(" "); } \
+      printf("%d,%s",id,$2); \
+      ix++; \
+    } \
+  } \
+} END { printf("\n"); }' > tmp_tuned_sfz_param.txt
+
 #
 # Expand <region> for Sampled Release and create each <group>.
 #
-cat tmp5.sfz | awk '{
-  if ( NR == 1 ) { \
+cat tmp_tuned_sfz_param.txt tmp5.sfz | awk '{
+ if ( NR == 1 ) { \
     count_grp = 0; \
     count_line = 1; \
-  } \
+    split($0,ARR," "); \
+    for ( i=1 ; i <= length(ARR) ; i++ ) { \
+      split(ARR[i],ELM,","); \
+      TUNED_SFZ[ ELM[1] ] = ELM[2]; \
+    } \
+ } \
+ else { \
   if ( $2 == "trigger=release" ) { \
     if ( 0 < match($4, /rt_decay=/) ) { \
       str_decay = $4; \
@@ -420,7 +442,7 @@ cat tmp5.sfz | awk '{
     if ( count_grp < 1 || 6 < count_grp ) { \
       if ( count_grp == 7 ) { \
         for ( i=21 ; i <= 88 ; i++ ) { \
-          printf("<group> group=%d trigger=release off_by=%d\n",200+i,i); \
+          printf("<group> tune=%s group=%d trigger=release off_by=%d\n",TUNED_SFZ[i],200+i,i); \
           printf("%s\n",ARR_LINES[i]); \
         } \
       } \
@@ -430,6 +452,7 @@ cat tmp5.sfz | awk '{
   else { \
     print; \
   } \
+ } \
 }' > tmp6.sfz
 
 cat $SRC_UNSAMPLED | sed -e 's/[ ][ ]*/ /g' -e 's/[ ]/,-,/g' | tr ',' ' ' > tmp_unsampled.txt

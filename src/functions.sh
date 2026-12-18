@@ -8,17 +8,19 @@ get_ffmpeg_seek_opt()
 get_wav_tune_param()
 {
 
-  # e.g., C4
-  NOTE_NAME=$1
+  TUNED_TXT="$1"
 
-  # How to get param in tuned.txt: 1 or 2
+  # e.g., C4
+  NOTE_NAME=$2
+
+  # How to get param in $TUNED_TXT: 1 or 2
   # For example:
   # C4 a,b
   # 1 ... get a
   # 2 ... get b
-  ARG_ID=$2
+  ARG_ID=$3
 
-  cat tuned.txt | tr -d '\r' | awk '{ \
+  cat $TUNED_TXT | tr -d '\r' | awk '{ \
     if ( substr($1,1,1) != "#" ) { \
       if ( $1 == "ALL" ) { \
         prm0 = $2; \

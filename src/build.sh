@@ -430,7 +430,7 @@ for i in $LIST ; do
   FILTER_ASETRATE=""
   if [ "$FS_SRC" != "" ]; then
     TUNE_BY_CENT_ALL=0
-    TUNE_BY_CENT=`get_wav_tune_param "$KEY" 2`
+    TUNE_BY_CENT=`get_wav_tune_param tuned.txt "$KEY" 2`
     if [ "$TUNE_BY_CENT" = "" ] ; then
       TUNE_BY_CENT=0
     elif [ "$TUNE_BY_CENT" = "0" ] ; then
@@ -595,10 +595,30 @@ if [ "$FLAG_DO" = "1" ]; then
     IN_FILE=${SRC_DIR_HARM}/$FILE
     OUT_FILE=${DEST_DIR}/$FILE
     #
+    KEY=`echo ${IN_FILE##*/} | sed -e 's/[.]wav$//' -e 's/harmL//' -e 's/harmS//' -e 's/harmV3//'`
+    TUNE_BY_SCALE=0
+    TUNE_BY_CENT=""
+    TUNE_BY_CENT_ALL=""
+    FILTER_ASETRATE=""
+    if [ "$FS_SRC" != "" ]; then
+      TUNE_BY_CENT_ALL=0
+      TUNE_BY_CENT=`get_wav_tune_param tuned_harm.txt "$KEY" 1`
+      if [ "$TUNE_BY_CENT" = "" ] ; then
+        TUNE_BY_CENT=0
+      elif [ "$TUNE_BY_CENT" = "0" ] ; then
+        TUNE_BY_CENT=0.0
+      fi
+      if [ "$TUNE_BY_SCALE" != "0" -o "$TUNE_BY_CENT" != "0" -o "$TUNE_BY_CENT_ALL" != "0" ] ; then
+        V=`get_asetrate_arg $FS_SRC $TUNE_BY_SCALE $TUNE_BY_CENT_ALL $TUNE_BY_CENT`
+        FILTER_ASETRATE="${V},"
+      fi
+    fi
+    #
+    echo "KEY: $KEY  TUNE_BY_CENT: $TUNE_BY_CENT"
     echo "Adjust Volume: $FILE -> $OUT_FILE"
     rm -f "$OUT_FILE"
-    echo FFMPEG -i $IN_FILE -af volume=${CORR_VOL}dB $FFMPEG_OPT "$FILE" >> $FFMPEG_LOG_FILE
-    "$FFMPEG" -i $IN_FILE -af volume=${CORR_VOL}dB $FFMPEG_OPT "$OUT_FILE" 2> /dev/null
+    echo FFMPEG -i $IN_FILE -af ${FILTER_ASETRATE}volume=${CORR_VOL}dB $FFMPEG_OPT "$FILE" >> $FFMPEG_LOG_FILE
+    "$FFMPEG" -i $IN_FILE -af ${FILTER_ASETRATE}volume=${CORR_VOL}dB $FFMPEG_OPT "$OUT_FILE" 2> /dev/null
   done
 
 fi

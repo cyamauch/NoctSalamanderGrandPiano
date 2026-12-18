@@ -109,22 +109,11 @@ if [ "$DEST_SFZ_BASENAME" != "" ]; then
     printf("\n"); \
   }' >> tmp.sfz
 
-  if [ "$VERSION5" = "1" ]; then
-    # Version 5
-    echo "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0" >> tmp.sfz
+  # Note: tmp_tuned_sfz_param.txt is created by prep_sfz.sh
+  if [ -f tmp_tuned_sfz_param.txt ]; then
+    cat tmp_tuned_sfz_param.txt >> tmp.sfz
   else
-    # Version 6 : Add the final tuning result (tuned_sfz.txt) to the SFZ file.
-    cat tuned_sfz.txt | tr -d '\r' | awk '{ \
-      if ( NR==1 ) { ix=1; } \
-      if ( substr($1,1,1) != "#" ) { \
-        p0 = match($0, /[0-1][0-9][0-9]_[A-Z]/); \
-        if ( 0 < p0 ) { \
-          if ( ix != 1 ) { printf(" "); } \
-          printf("%s",$2); \
-          ix++; \
-        } \
-      } \
-    } END { printf("\n"); }' >> tmp.sfz
+    cat "" >> tmp.sfz
   fi
 
   SFZ_SED_ARGS=`echo "$SFZ_BASE_CONFIG" | awk '{ \
@@ -191,7 +180,13 @@ if [ "$DEST_SFZ_BASENAME" != "" ]; then
     } \
     else if ( NR==5 ) { split($0,KEYS," "); } \
     else if ( NR==6 ) { split($0,VOL_KEY," "); } \
-    else if ( NR==7 ) { split($0,TUNED_SFZ," "); } \
+    else if ( NR==7 ) { \
+      split($0,ARR," "); \
+      for ( i=1 ; i <= length(ARR) ; i++ ) { \
+        split(ARR[i],ELM,","); \
+        TUNED_SFZ[ ELM[1] ] = ELM[2]; \
+      } \
+    } \
     else { \
       volume = 0.0; \
       tune = 0; \
@@ -274,7 +269,7 @@ if [ "$DEST_SFZ_BASENAME" != "" ]; then
       else if ( 0 < p_kyg ) { \
         split(OUTPUT_LINE,ARR," "); \
         i = int(substr($0, p_kyg + 11, 3)); \
-        tune = TUNED_SFZ[i - 20]; \
+        tune = TUNED_SFZ[i]; \
         for ( i=1 ; i <= length(ARR) ; i++ ) { \
           if ( i == 1 ) { \
             if ( tune == 0 ) { \
@@ -385,7 +380,7 @@ if [ "$DEST_SFZ_BASENAME" != "" ]; then
         printf("<master> ampeg_attack=0.05 locc23=1 ampeg_release_oncc72=2\n"); \
         printf("volume_oncc23=-12\n"); \
         printf("volume_curvecc23=2  // 1 to 0 (Linear); see https://sfzformat.com/headers/curve/\n"); \
-        printf("// curve_index=12: half pedaling.\n"); \
+        printf("// curve_index->12: half pedaling.\n"); \
         printf("//+ampeg_release_curvecc64=12\n"); \
         printf("\n"); \
         if ( 0 ) { \

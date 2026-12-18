@@ -72,7 +72,7 @@ pan_curvecc10=1
 //+ampeg_dynamic=1
 //+ampeg_releasecc64=100
 //+
-// The curve with curve_index=11 is applied for half pedaling (note).
+// The curve with curve_index->11 is applied for half pedaling (note).
 //+ampeg_release_curvecc64=11
 //*
 // The subtle behavior of half pedaling is set by the following line:
