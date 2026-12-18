@@ -117,6 +117,9 @@ elif [ "$KEY" = "F#2" ]; then
   HPASS_VOL="     0      0   -9dB -9.0dB -5.0dB -4.0dB -3.0dB -2.0dB -6.0dB -4.0dB -4.0dB -5.5dB -7.0dB -6.0dB -4.0dB -4.0dB -4.0dB -4.0dB -4.0dB -4.0dB"
   OUTPT_VOL="   1.0 +2.3dB +2.3dB +2.0dB +1.5dB +1.0dB +0.5dB +0.4dB +0.5dB +0.1dB +0.2dB +0.2dB +0.2dB +0.2dB +0.2dB +0.2dB +0.2dB +0.2dB +0.2dB +0.2dB"
 
+  # Adjust high-freq.
+  GAIN6000="-2"
+
   H_VOL=`echo $VEL $HPASS_VOL | awk '{ split($0,ARR," "); print ARR[1 + ARR[1]]; }'`
   O_VOL=`echo $VEL $OUTPT_VOL | awk '{ split($0,ARR," "); print ARR[1 + ARR[1]]; }'`
 
@@ -152,7 +155,7 @@ elif [ "$KEY" = "F#2" ]; then
   #EQ_STR="equalizer=f=92:t=h:w=18:g=+0:r=f32,equalizer=f=184:t=h:w=36:g=+3:r=f32,equalizer=f=277:t=h:w=54:g=+2:r=f32,equalizer=f=369:t=h:w=72:g=+1:r=f32"
   #EQ_STR="equalizer=f=92:t=h:w=18:g=-2:r=f32,equalizer=f=200:t=h:w=100:g=+12:r=f32,equalizer=f=554:t=h:w=200:g=-6:r=f32"
 
-  EQ_STR="equalizer=f=92:t=h:w=18:g=+0:r=f32"
+  EQ_STR="equalizer=f=6000.0:t=h:w=6000:g=${GAIN6000}:r=f32"
 
   ###LOG###
   echo FFMPEG -i _tmp_sub_4.wav -af $EQ_STR -c:a pcm_f32le $OUT_FILE >> $FFMPEG_SP_LOG_FILE
@@ -508,7 +511,7 @@ elif [ "$KEY" = "A3" ]; then
   echo FFMPEG -i $IN_FILE -af ${EQ_STR},${EQ_STR2},afade=t=out:st=0:d=${D_FADE1} -c:a pcm_f32le _tmp_sub_1.wav >> $FFMPEG_SP_LOG_FILE
   echo FFMPEG -i _tmp_sub_0.wav -i _tmp_sub_1.wav -filter_complex "amix=normalize=0" -c:a pcm_f32le _tmp_sub_2.wav >> $FFMPEG_SP_LOG_FILE
 
-  echo FFMPEG -i $IN_FILE -af ${EQ_STR},${EQ_STR2},afade=t=in:st=${ST_FADE2}:d=${D_FADE2} -c:a pcm_f32le _tmp_sub_0.wav >> $FFMPEG_SP_LOG_FILE
+  echo FFMPEG -i $IN_FILE -af ${EQ_STR5},${EQ_STR},${EQ_STR2},afade=t=in:st=${ST_FADE2}:d=${D_FADE2} -c:a pcm_f32le _tmp_sub_0.wav >> $FFMPEG_SP_LOG_FILE
   echo FFMPEG -i _tmp_sub_2.wav -af ${EQ_STR},${EQ_STR2},afade=t=out:st=${ST_FADE2}:d=${D_FADE2} -c:a pcm_f32le _tmp_sub_1.wav >> $FFMPEG_SP_LOG_FILE
   echo FFMPEG -i _tmp_sub_0.wav -i _tmp_sub_1.wav -filter_complex "amix=normalize=0" -c:a pcm_f32le $OUT_FILE >> $FFMPEG_SP_LOG_FILE
 
