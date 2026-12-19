@@ -155,7 +155,7 @@ elif [ "$KEY" = "F#2" ]; then
   #EQ_STR="equalizer=f=92:t=h:w=18:g=+0:r=f32,equalizer=f=184:t=h:w=36:g=+3:r=f32,equalizer=f=277:t=h:w=54:g=+2:r=f32,equalizer=f=369:t=h:w=72:g=+1:r=f32"
   #EQ_STR="equalizer=f=92:t=h:w=18:g=-2:r=f32,equalizer=f=200:t=h:w=100:g=+12:r=f32,equalizer=f=554:t=h:w=200:g=-6:r=f32"
 
-  EQ_STR="equalizer=f=6000.0:t=h:w=6000:g=${GAIN6000}:r=f32"
+  EQ_STR="equalizer=f=4000.0:t=h:w=4000:g=+0.7:r=f32,equalizer=f=6000.0:t=h:w=6000:g=${GAIN6000}:r=f32"
 
   ###LOG###
   echo FFMPEG -i _tmp_sub_4.wav -af $EQ_STR -c:a pcm_f32le $OUT_FILE >> $FFMPEG_SP_LOG_FILE
