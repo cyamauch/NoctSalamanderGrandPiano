@@ -59,6 +59,7 @@ The project offers the following four soundbanks:
   accompaniment.
 
 
+
 *** How to use
 
 Choose from three different SFZ file types to suit your needs:
@@ -147,6 +148,7 @@ SFZ files in sfz_contrib/ directory are contributed by users; they feature
 varying tuning and implementation details.  If you would like to customize 
 the SFZ files provided by this project to better suit your own preferences, 
 these files may serve as useful references.
+
 
 
 *** Technical info
@@ -319,6 +321,7 @@ available that we can use for gentle (piano or pianissimo) expression.
 
 Note that there is room for improvement in the filtering method.  This may be
 the focus of future upgrades.
+
 
 
 ** Equipment and software used, and licenses
@@ -499,6 +502,12 @@ V6.3 (Dec.9,2026)
  - Appended the previously missing opcode "off_mode=time".
  - Inserted "ampeg_attack=0.00[234]" for lower notes to prevent clicking noise
    when using SFZ files in sfz_live/.
+V6.3a (Dec.25,2026)
+* Improvements backported from Version 7:
+ - Updated filter_direct.txt: Simple bug fixes (D#4 and F#4).
+ - Updated overtone of C2 and F#2 to improve continuity.
+ - Applied Mr. Narikawa's tuning to "Sampled Release" (harm*.wav and SFZ files).
+
 
 
 *** Licence:
@@ -526,6 +535,10 @@ website.
 We are grateful to Hiroharu Narikawa for the perfect retuning. His skills as a
 tuner of numerous full concert grand pianos have enabled our product to 
 produce amazingly beautiful harmony.
+
+Mr. Semih conducted an investigation into the level and location of noise 
+across all samples in Version 7. We appreciate his offer to help and his 
+prompt report. 
 
 
 
